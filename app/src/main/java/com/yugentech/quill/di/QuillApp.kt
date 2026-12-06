@@ -4,9 +4,11 @@ import com.yugentech.theme.locale.LocaleContext
 import android.app.Application
 import android.content.Context
 import androidx.work.Configuration
+import androidx.work.WorkManager
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.yugentech.quill.BuildConfig
+import com.yugentech.quill.bookDetails.worker.BrokenDownloadRepairWorker
 import com.yugentech.quill.di.modules.access.authModule
 import com.yugentech.quill.di.modules.access.billingModule
 import com.yugentech.quill.di.modules.access.userModule
@@ -92,6 +94,9 @@ class QuillApp : Application(), Configuration.Provider, ImageLoaderFactory {
 
         // Books the reminders from the saved settings (the hourly nudge job and the daily alarm).
         get<ReminderManager>().onAppStart()
+
+        // Takes back downloads that saved Standard Ebooks' download page instead of the book.
+        BrokenDownloadRepairWorker.enqueue(get<WorkManager>())
     }
 
     override val workManagerConfiguration: Configuration

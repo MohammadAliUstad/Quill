@@ -3,6 +3,7 @@ package com.yugentech.quill.di.modules.core
 import androidx.work.WorkManager
 import com.yugentech.quill.aira.rag.BookEmbeddingWorker
 import com.yugentech.quill.bookDetails.worker.BookDownloadWorker
+import com.yugentech.quill.bookDetails.worker.BrokenDownloadRepairWorker
 import com.yugentech.quill.cloud.worker.SyncWorker
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.workmanager.dsl.workerOf
@@ -24,5 +25,9 @@ val workerModule = module {
 
     workerOf(
         constructor = ::SyncWorker
+    )
+
+    workerOf(
+        constructor = ::BrokenDownloadRepairWorker
     )
 }

@@ -182,11 +182,6 @@ class BookDownloadWorker(
     private fun HttpURLConnection.isHtml(): Boolean =
         contentType?.contains("html", ignoreCase = true) == true
 
-    private fun File.isZip(): Boolean = length() >= 4 && inputStream().use { input ->
-        val head = ByteArray(2)
-        input.read(head) == 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()
-    }
-
     companion object {
         /** The token link in the download page's meta refresh: `url=/…/book.epub?download-token=…`. */
         private val TOKEN_URL = Regex("""url=([^"'\s>]+download-token=[^"'\s>]+)""")

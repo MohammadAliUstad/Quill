@@ -27,7 +27,7 @@ android {
         minSdk = 24
         targetSdk = 37
 
-        versionCode = 16
+        versionCode = 17
         versionName = "5.0.0"
 
         val webClientId = localProperties.getProperty("WEB_CLIENT_ID") ?: ""
