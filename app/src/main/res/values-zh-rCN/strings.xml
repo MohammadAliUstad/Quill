@@ -36,6 +36,7 @@
     <string name="more_section_notifications">通知与振动</string>
     <string name="more_enable_notifications">开启通知</string>
     <string name="more_enable_notifications_subtitle">允许 Quill 向你发送更新</string>
+    <string name="more_enable_notifications_blocked">已在手机设置中关闭</string>
     <string name="more_daily_reminder">每日阅读提醒</string>
     <string name="more_playful_reminders">趣味提醒</string>
     <string name="more_playful_reminders_subtitle">偶尔来一句友好的提醒</string>
@@ -134,7 +135,9 @@
     <string name="exit_app_title">退出应用</string>
     <string name="exit_app_confirm">确定要退出应用吗？</string>
     <string name="add_books">添加图书</string>
-    <string name="notification_permission_denied">通知权限被拒绝。请开启通知以接收阅读提醒。</string>
+    <string name="notification_permission_title">通知已关闭</string>
+    <string name="notification_permission_body">Quill 会通过通知发送每日阅读提醒，偶尔也会提醒你继续读书。此手机上 Quill 的通知已关闭，你可以在手机设置中开启。</string>
+    <string name="not_now">以后再说</string>
     <string name="avatar_category_everyday">日常风格</string>
     <string name="avatar_category_professional">职场模式</string>
     <string name="avatar_category_coffee">咖啡与沉思</string>
@@ -300,6 +303,12 @@
     <string name="send">发送</string>
     <string name="limit_reached">已达上限</string>
     <string name="daily_limit_reached">已达今日上限</string>
+    <string name="usage_today">今日用量</string>
+    <string name="usage_count">已使用 %1$d / %2$d 次</string>
+    <string name="usage_left">剩余 %1$d 次</string>
+    <string name="usage_resets_midnight">午夜重置</string>
+    <string name="usage_upgrade">升级 Pro，每天 %1$d 次</string>
+    <string name="usage_button">今日 Aira 剩余 %1$d 次。查看用量</string>
     <string name="quota_pro_used">你已用完今天的 50 次提问，午夜重置。</string>
     <string name="quota_free_used">你已用完 5 次免费提问。升级后每天可用 50 次。</string>
     <string name="pro">Pro</string>

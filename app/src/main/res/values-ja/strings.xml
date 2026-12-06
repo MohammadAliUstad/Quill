@@ -36,6 +36,7 @@
     <string name="more_section_notifications">通知と振動</string>
     <string name="more_enable_notifications">通知を有効にする</string>
     <string name="more_enable_notifications_subtitle">Quill からのお知らせを受け取る</string>
+    <string name="more_enable_notifications_blocked">端末の設定でオフになっています</string>
     <string name="more_daily_reminder">毎日の読書リマインダー</string>
     <string name="more_playful_reminders">ゆるいリマインダー</string>
     <string name="more_playful_reminders_subtitle">ときどき、やさしくひと声</string>
@@ -134,7 +135,9 @@
     <string name="exit_app_title">アプリを終了</string>
     <string name="exit_app_confirm">アプリを終了しますか？</string>
     <string name="add_books">本を追加</string>
-    <string name="notification_permission_denied">通知が許可されませんでした。読書リマインダーを受け取るには通知をオンにしてください。</string>
+    <string name="notification_permission_title">通知がオフです</string>
+    <string name="notification_permission_body">Quillは毎日の読書リマインダーや、本の続きを読むきっかけになるお知らせに通知を使います。この端末ではQuillの通知がオフになっています。端末の設定でオンにできます。</string>
+    <string name="not_now">今はしない</string>
     <string name="avatar_category_everyday">日常のムード</string>
     <string name="avatar_category_professional">仕事モード</string>
     <string name="avatar_category_coffee">コーヒーと思索</string>
@@ -300,6 +303,12 @@
     <string name="send">送信</string>
     <string name="limit_reached">上限に達しました</string>
     <string name="daily_limit_reached">1日の上限に達しました</string>
+    <string name="usage_today">今日の使用量</string>
+    <string name="usage_count">%2$d件中%1$d件使用</string>
+    <string name="usage_left">残り%1$d件</string>
+    <string name="usage_resets_midnight">深夜0時にリセット</string>
+    <string name="usage_upgrade">Proなら1日%1$d件</string>
+    <string name="usage_button">今日のAiraの残り: %1$d件。使用量を表示</string>
     <string name="quota_pro_used">1日50回の質問をすべて使いました。午前0時にリセットされます。</string>
     <string name="quota_free_used">無料の5回をすべて使いました。アップグレードで1日50回に。</string>
     <string name="pro">Pro</string>

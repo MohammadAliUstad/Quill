@@ -45,6 +45,7 @@
     <string name="more_section_notifications">Notifications &amp; Haptics</string>
     <string name="more_enable_notifications">Enable Notifications</string>
     <string name="more_enable_notifications_subtitle">Allow Quill to send you updates</string>
+    <string name="more_enable_notifications_blocked">Turned off in your phone\'s settings</string>
     <string name="more_daily_reminder">Daily Reading Reminder</string>
     <string name="more_playful_reminders">Playful Reminders</string>
     <string name="more_playful_reminders_subtitle">Friendly nudges now and then</string>
@@ -143,7 +144,9 @@
     <string name="exit_app_title">Exit App</string>
     <string name="exit_app_confirm">Are you sure you want to exit the app?</string>
     <string name="add_books">Add Books</string>
-    <string name="notification_permission_denied">Notification permission denied. Please enable notifications to get your reading reminders.</string>
+    <string name="notification_permission_title">Notifications are off</string>
+    <string name="notification_permission_body">Quill uses notifications for your daily reading reminder and the occasional nudge to pick your book back up. They\'re turned off for Quill on this phone, so you can turn them on in your phone\'s settings.</string>
+    <string name="not_now">Not now</string>
     <string name="avatar_category_everyday">Everyday Vibes</string>
     <string name="avatar_category_professional">Professional Mode</string>
     <string name="avatar_category_coffee">Coffee &amp; Contemplation</string>
@@ -336,6 +339,12 @@
     <string name="send">Send</string>
     <string name="limit_reached">Limit Reached</string>
     <string name="daily_limit_reached">Daily limit reached</string>
+    <string name="usage_today">Today\'s usage</string>
+    <string name="usage_count">%1$d of %2$d queries used</string>
+    <string name="usage_left">%1$d left</string>
+    <string name="usage_resets_midnight">Resets at midnight</string>
+    <string name="usage_upgrade">Get %1$d a day with Pro</string>
+    <string name="usage_button">%1$d Aira queries left today. Show usage</string>
     <string name="quota_pro_used">You\'ve used your 50 daily queries. Reset at midnight.</string>
     <string name="quota_free_used">Used your 5 free queries. Upgrade for 50/day.</string>
     <string name="pro">Pro</string>

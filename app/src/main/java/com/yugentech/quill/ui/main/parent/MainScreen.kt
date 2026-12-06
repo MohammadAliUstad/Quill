@@ -3,8 +3,6 @@ package com.yugentech.quill.ui.main.parent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,7 +36,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yugentech.quill.database.mapper.toBook
 import com.yugentech.quill.database.model.Book
@@ -49,7 +46,9 @@ import com.yugentech.quill.ui.main.components.ExitConfirmationDialog
 import com.yugentech.quill.ui.main.components.LogoutConfirmationDialog
 import com.yugentech.quill.ui.main.components.QuillTab
 import com.yugentech.quill.ui.common.components.ResumeFab
-import com.yugentech.quill.ui.common.components.ToastMessage
+import com.yugentech.quill.ui.common.components.NotificationPermissionDialog
+import com.yugentech.quill.notification.permission.NotificationAccess
+import com.yugentech.quill.notification.viewmodel.NotificationViewModel
 import com.yugentech.quill.sources.discover.viewmodel.DiscoverViewModel
 import com.yugentech.quill.ui.tabs.discoverScreen.components.SubjectsSheet
 import com.yugentech.quill.ui.tabs.discoverScreen.parent.DiscoverScreen
@@ -66,7 +65,6 @@ import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
 import com.yugentech.quill.R
 import androidx.compose.ui.res.stringResource
-import com.yugentech.quill.localization.AppStrings
 import com.yugentech.quill.ui.main.components.AnnouncementHost
 
 private val quillTabs = listOf(
@@ -107,7 +105,8 @@ fun MainScreen(
     // The signed-in account's ID or the local guest's
     userId: String,
     isGuest: Boolean = false,
-    indexingViewModel: IndexingViewModel = koinViewModel()
+    indexingViewModel: IndexingViewModel = koinViewModel(),
+    notificationViewModel: NotificationViewModel = koinViewModel()
 ) {
     val haptic = LocalHapticFeedback.current
 
@@ -116,33 +115,34 @@ fun MainScreen(
     }
 
     val context = LocalContext.current
-    var toastMessage by remember { mutableStateOf<String?>(null) }
     var hasCheckedPermission by rememberSaveable { mutableStateOf(false) }
+    var showNotificationDialog by rememberSaveable { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { isGranted ->
-            if (!isGranted) {
-                toastMessage = AppStrings.get(R.string.notification_permission_denied)
-            }
+            if (!isGranted) showNotificationDialog = true
         }
     )
 
-    // Android 13+ needs POST_NOTIFICATIONS granted at runtime, and notifications default to
-    // enabled in settings -- so ask once on launch, otherwise reminders would be silently
-    // dropped while the settings toggle still shows them as on.
+    // Notifications default to on in Quill's settings, but the phone has to allow them too (the
+    // POST_NOTIFICATIONS permission on Android 13+, or Quill's notifications switched off in system
+    // settings on any version). If it doesn't, ask once: the system prompt where Android can still
+    // show it, and if that's declined (or can't be shown), a dialog that leads to system settings.
+    // After that the app doesn't ask again; the Enable Notifications toggle in Settings shows the
+    // phone's real state and leads back there.
     LaunchedEffect(Unit) {
-        if (!hasCheckedPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val hasPermission = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
+        if (hasCheckedPermission) return@LaunchedEffect
+        hasCheckedPermission = true
+        if (NotificationAccess.isAllowed(context)) return@LaunchedEffect
+        if (!notificationViewModel.shouldPromptForNotifications()) return@LaunchedEffect
 
-            if (!hasPermission) {
-                delay(500)
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-            hasCheckedPermission = true
+        notificationViewModel.markNotificationPromptShown()
+        delay(500)
+        if (NotificationAccess.needsRuntimePermission(context)) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            showNotificationDialog = true
         }
     }
 
@@ -309,12 +309,6 @@ fun MainScreen(
                     .background(rememberSmoothBottomScrimBrush(MaterialTheme.colorScheme.background))
             )
 
-            ToastMessage(
-                message = toastMessage,
-                onDismiss = { toastMessage = null },
-                modifier = Modifier.align(Alignment.TopCenter)
-            )
-
             // Centralized update announcements & dialogs (shown once per release)
             AnnouncementHost(
                 onOpenWhatsNew = onWhatsNew,
@@ -362,6 +356,13 @@ fun MainScreen(
                 onExitApp()
             },
             onDismiss = { showExitDialog = false },
+        )
+    }
+
+    if (showNotificationDialog) {
+        NotificationPermissionDialog(
+            onDismiss = { showNotificationDialog = false },
+            onOpenSettings = { showNotificationDialog = false }
         )
     }
 

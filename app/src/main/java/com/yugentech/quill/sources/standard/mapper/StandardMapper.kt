@@ -56,8 +56,14 @@ object StandardMapper {
                                             currentBook["coverUrl"] = href
                                         }
 
-                                        rel.contains("acquisition") && type?.contains("epub") == true -> {
-                                            currentBook["downloadUrl"] = href
+                                        // An entry lists the compatible epub first, then the advanced
+                                        // epub and a Kobo kepub (application/kepub+zip): keep the first
+                                        // plain epub, the one Standard Ebooks recommends.
+                                        rel.contains("acquisition") &&
+                                            type?.startsWith("application/epub+zip") == true -> {
+                                            if (currentBook["downloadUrl"] == null) {
+                                                currentBook["downloadUrl"] = href
+                                            }
                                         }
                                     }
                                 }

@@ -36,6 +36,7 @@
     <string name="more_section_notifications">Уведомления и вибрация</string>
     <string name="more_enable_notifications">Включить уведомления</string>
     <string name="more_enable_notifications_subtitle">Разрешить Quill присылать уведомления</string>
+    <string name="more_enable_notifications_blocked">Выключены в настройках телефона</string>
     <string name="more_daily_reminder">Ежедневное напоминание о чтении</string>
     <string name="more_playful_reminders">Игривые напоминания</string>
     <string name="more_playful_reminders_subtitle">Дружеские подсказки время от времени</string>
@@ -134,7 +135,9 @@
     <string name="exit_app_title">Выход из приложения</string>
     <string name="exit_app_confirm">Вы уверены, что хотите закрыть приложение?</string>
     <string name="add_books">Добавить книги</string>
-    <string name="notification_permission_denied">Доступ к уведомлениям запрещён. Включите уведомления, чтобы получать напоминания о чтении.</string>
+    <string name="notification_permission_title">Уведомления выключены</string>
+    <string name="notification_permission_body">Quill использует уведомления для ежедневного напоминания о чтении и редких подсказок вернуться к книге. На этом телефоне уведомления Quill выключены, их можно включить в настройках телефона.</string>
+    <string name="not_now">Не сейчас</string>
     <string name="avatar_category_everyday">На каждый день</string>
     <string name="avatar_category_professional">Деловой стиль</string>
     <string name="avatar_category_coffee">Кофе и размышления</string>
@@ -339,6 +342,12 @@
     <string name="send">Отправить</string>
     <string name="limit_reached">Лимит исчерпан</string>
     <string name="daily_limit_reached">Дневной лимит исчерпан</string>
+    <string name="usage_today">Использовано сегодня</string>
+    <string name="usage_count">Использовано запросов: %1$d из %2$d</string>
+    <string name="usage_left">Осталось: %1$d</string>
+    <string name="usage_resets_midnight">Сброс в полночь</string>
+    <string name="usage_upgrade">%1$d в день с Pro</string>
+    <string name="usage_button">Осталось запросов к Aira сегодня: %1$d. Показать использование</string>
     <string name="quota_pro_used">Вы использовали все 50 запросов на сегодня. Сброс в полночь.</string>
     <string name="quota_free_used">5 бесплатных запросов использованы. С Pro — 50 в день.</string>
     <string name="pro">Pro</string>

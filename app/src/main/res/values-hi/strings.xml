@@ -36,6 +36,7 @@
     <string name="more_section_notifications">सूचनाएँ और वाइब्रेशन</string>
     <string name="more_enable_notifications">सूचनाएं चालू करें</string>
     <string name="more_enable_notifications_subtitle">Quill को आपको अपडेट भेजने दें</string>
+    <string name="more_enable_notifications_blocked">फ़ोन की सेटिंग में बंद है</string>
     <string name="more_daily_reminder">रोज़ाना पढ़ने का रिमाइंडर</string>
     <string name="more_playful_reminders">मज़ेदार रिमाइंडर</string>
     <string name="more_playful_reminders_subtitle">कभी-कभार दोस्ताना याद दिलाना</string>
@@ -134,7 +135,9 @@
     <string name="exit_app_title">ऐप से बाहर निकलें</string>
     <string name="exit_app_confirm">क्या आप वाकई ऐप से बाहर निकलना चाहते हैं?</string>
     <string name="add_books">किताबें जोड़ें</string>
-    <string name="notification_permission_denied">सूचना की अनुमति नहीं मिली। पढ़ने के रिमाइंडर पाने के लिए सूचनाएँ चालू करें।</string>
+    <string name="notification_permission_title">सूचनाएँ बंद हैं</string>
+    <string name="notification_permission_body">Quill आपके रोज़ के पढ़ने के रिमाइंडर और कभी-कभी किताब फिर से उठाने की याद दिलाने के लिए सूचनाओं का इस्तेमाल करता है। इस फ़ोन पर Quill की सूचनाएँ बंद हैं, आप उन्हें फ़ोन की सेटिंग में चालू कर सकते हैं।</string>
+    <string name="not_now">अभी नहीं</string>
     <string name="avatar_category_everyday">रोज़मर्रा का अंदाज़</string>
     <string name="avatar_category_professional">प्रोफ़ेशनल मोड</string>
     <string name="avatar_category_coffee">कॉफ़ी और चिंतन</string>
@@ -300,6 +303,12 @@
     <string name="send">भेजें</string>
     <string name="limit_reached">सीमा पूरी हुई</string>
     <string name="daily_limit_reached">आज की सीमा पूरी हुई</string>
+    <string name="usage_today">आज का उपयोग</string>
+    <string name="usage_count">%2$d में से %1$d प्रश्न इस्तेमाल हुए</string>
+    <string name="usage_left">%1$d बाकी</string>
+    <string name="usage_resets_midnight">आधी रात को रीसेट</string>
+    <string name="usage_upgrade">Pro के साथ रोज़ %1$d पाएँ</string>
+    <string name="usage_button">आज Aira के %1$d प्रश्न बाकी हैं। उपयोग देखें</string>
     <string name="quota_pro_used">आपने आज के 50 सवाल इस्तेमाल कर लिए हैं। आधी रात को रीसेट होंगे।</string>
     <string name="quota_free_used">आपने 5 मुफ़्त सवाल इस्तेमाल कर लिए हैं। रोज़ 50 के लिए अपग्रेड करें।</string>
     <string name="pro">Pro</string>

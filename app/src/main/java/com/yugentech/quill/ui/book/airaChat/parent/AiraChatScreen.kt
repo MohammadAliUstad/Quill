@@ -55,6 +55,7 @@ import com.yugentech.quill.ui.book.airaChat.viewmodel.AiraViewModel
 import com.yugentech.quill.ui.book.airaChat.components.AiraChatHistory
 import com.yugentech.quill.ui.book.airaChat.components.AiraEmptyState
 import com.yugentech.quill.ui.book.airaChat.components.AiraResetDialog
+import com.yugentech.quill.ui.book.airaChat.components.AiraUsageButton
 import com.yugentech.quill.ui.book.airaChat.components.InputBar
 import com.yugentech.quill.ui.book.airaChat.components.QuotaLimitBar
 import com.yugentech.quill.ui.book.airaChat.components.StatusBanner
@@ -142,6 +143,16 @@ fun AiraChatScreen(
                     }
                 },
                 actions = {
+                    // Today's Aira queries: a ring with what's left, tap for the full usage. Like the
+                    // spoiler lock, only once Aira can be asked: the book is fully indexed and the
+                    // reader has started it.
+                    if (uiState.canChat) {
+                        AiraUsageButton(
+                            remainingQueries = uiState.remainingQueries,
+                            isPro = uiState.isPro,
+                            onUpgradeClick = navigateToSubscriptions
+                        )
+                    }
                     if (!isChatEmpty) {
                         IconButton(onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)

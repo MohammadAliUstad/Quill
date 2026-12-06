@@ -36,6 +36,7 @@
     <string name="more_section_notifications">Notificaciones y vibración</string>
     <string name="more_enable_notifications">Activar notificaciones</string>
     <string name="more_enable_notifications_subtitle">Permite que Quill te envíe novedades</string>
+    <string name="more_enable_notifications_blocked">Desactivadas en los ajustes del teléfono</string>
     <string name="more_daily_reminder">Recordatorio diario de lectura</string>
     <string name="more_playful_reminders">Recordatorios divertidos</string>
     <string name="more_playful_reminders_subtitle">Empujoncitos amables de vez en cuando</string>
@@ -134,7 +135,9 @@
     <string name="exit_app_title">Salir de la app</string>
     <string name="exit_app_confirm">¿Seguro que quieres salir de la app?</string>
     <string name="add_books">Añadir libros</string>
-    <string name="notification_permission_denied">Permiso de notificaciones denegado. Activa las notificaciones para recibir tus recordatorios de lectura.</string>
+    <string name="notification_permission_title">Las notificaciones están desactivadas</string>
+    <string name="notification_permission_body">Quill usa notificaciones para tu recordatorio diario de lectura y algún aviso ocasional para retomar tu libro. Están desactivadas para Quill en este teléfono; puedes activarlas en los ajustes del teléfono.</string>
+    <string name="not_now">Ahora no</string>
     <string name="avatar_category_everyday">Día a día</string>
     <string name="avatar_category_professional">Modo profesional</string>
     <string name="avatar_category_coffee">Café y reflexión</string>
@@ -300,6 +303,12 @@
     <string name="send">Enviar</string>
     <string name="limit_reached">Límite alcanzado</string>
     <string name="daily_limit_reached">Límite diario alcanzado</string>
+    <string name="usage_today">Uso de hoy</string>
+    <string name="usage_count">%1$d de %2$d consultas usadas</string>
+    <string name="usage_left">Quedan %1$d</string>
+    <string name="usage_resets_midnight">Se reinicia a medianoche</string>
+    <string name="usage_upgrade">Obtén %1$d al día con Pro</string>
+    <string name="usage_button">Te quedan %1$d consultas de Aira hoy. Ver uso</string>
     <string name="quota_pro_used">Has usado tus 50 consultas diarias. Se restablecen a medianoche.</string>
     <string name="quota_free_used">Has usado tus 5 consultas gratuitas. Mejora para tener 50 al día.</string>
     <string name="pro">Pro</string>

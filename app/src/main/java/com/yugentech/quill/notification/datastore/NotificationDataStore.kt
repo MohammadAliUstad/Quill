@@ -32,6 +32,18 @@ class NotificationDataStore(
             )
         }
 
+    /**
+     * Set once the startup notification prompt has run (the system prompt, then the go-to-settings
+     * dialog if it was declined), so the app asks only once. The settings toggle is the way back.
+     */
+    val permissionPromptShownFlow: Flow<Boolean> = dataStore.data
+        .catch { emit(emptyPreferences()) }
+        .map { it[PERMISSION_PROMPT_SHOWN] ?: false }
+
+    suspend fun setPermissionPromptShown() {
+        dataStore.edit { it[PERMISSION_PROMPT_SHOWN] = true }
+    }
+
     suspend fun setNotificationsEnabled(enabled: Boolean) {
         dataStore.edit { it[NOTIFICATIONS_ENABLED] = enabled }
     }
@@ -58,6 +70,7 @@ class NotificationDataStore(
         val PLAYFUL_REMINDERS_ENABLED = booleanPreferencesKey("playful_reminders_enabled")
         val REMINDER_HOUR = intPreferencesKey("reminder_hour")
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
+        val PERMISSION_PROMPT_SHOWN = booleanPreferencesKey("notification_permission_prompt_shown")
 
         const val DEFAULT_REMINDER_HOUR = 20
     }

@@ -36,6 +36,7 @@
     <string name="more_section_notifications">알림 및 진동</string>
     <string name="more_enable_notifications">알림 사용</string>
     <string name="more_enable_notifications_subtitle">Quill에서 소식을 보낼 수 있도록 허용</string>
+    <string name="more_enable_notifications_blocked">휴대전화 설정에서 꺼져 있음</string>
     <string name="more_daily_reminder">매일 독서 알림</string>
     <string name="more_playful_reminders">재미있는 알림</string>
     <string name="more_playful_reminders_subtitle">가끔 건네는 다정한 한마디</string>
@@ -134,7 +135,9 @@
     <string name="exit_app_title">앱 종료</string>
     <string name="exit_app_confirm">앱을 종료할까요?</string>
     <string name="add_books">책 추가</string>
-    <string name="notification_permission_denied">알림 권한이 거부되었습니다. 독서 알림을 받으려면 알림을 켜 주세요.</string>
+    <string name="notification_permission_title">알림이 꺼져 있어요</string>
+    <string name="notification_permission_body">Quill은 매일 독서 알림과 책을 다시 펼치도록 가끔 보내는 알림에 알림 기능을 사용해요. 이 휴대전화에서 Quill 알림이 꺼져 있으니 휴대전화 설정에서 켜 주세요.</string>
+    <string name="not_now">나중에</string>
     <string name="avatar_category_everyday">일상 무드</string>
     <string name="avatar_category_professional">프로 모드</string>
     <string name="avatar_category_coffee">커피와 사색</string>
@@ -300,6 +303,12 @@
     <string name="send">보내기</string>
     <string name="limit_reached">한도 도달</string>
     <string name="daily_limit_reached">일일 한도 도달</string>
+    <string name="usage_today">오늘 사용량</string>
+    <string name="usage_count">%2$d회 중 %1$d회 사용</string>
+    <string name="usage_left">%1$d회 남음</string>
+    <string name="usage_resets_midnight">자정에 초기화</string>
+    <string name="usage_upgrade">Pro로 하루 %1$d회</string>
+    <string name="usage_button">오늘 Aira 질문 %1$d회 남음. 사용량 보기</string>
     <string name="quota_pro_used">오늘의 질문 50회를 모두 사용했습니다. 자정에 초기화됩니다.</string>
     <string name="quota_free_used">무료 질문 5회를 모두 사용했습니다. 업그레이드하면 하루 50회를 쓸 수 있어요.</string>
     <string name="pro">Pro</string>

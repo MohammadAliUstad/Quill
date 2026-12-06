@@ -39,10 +39,12 @@ fun HeroCarousel(
         pageCount = { pageCount }
     )
 
-    // Tells the screen which books are showing, for its parallax background
-    LaunchedEffect(pagerState.currentPage, pairedBooks) {
+    // Tells the screen which books are showing, for its parallax background. Uses the page the
+    // carousel is heading to, so the photo starts changing as soon as the card is let go; the
+    // background waits a moment before switching, so pages passed in a fast swipe are skipped.
+    LaunchedEffect(pagerState.targetPage, pairedBooks) {
         if (pairedBooks.isNotEmpty()) {
-            val actualIndex = pagerState.currentPage % pairedBooks.size
+            val actualIndex = pagerState.targetPage % pairedBooks.size
             onVisibleBooksChanged(pairedBooks[actualIndex])
         }
     }

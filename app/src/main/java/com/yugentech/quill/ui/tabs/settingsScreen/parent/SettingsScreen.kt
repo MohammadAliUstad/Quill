@@ -1,8 +1,8 @@
 package com.yugentech.quill.ui.tabs.settingsScreen.parent
 
 import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -46,7 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +64,9 @@ import com.yugentech.quill.ui.tabs.settingsScreen.components.dialogs.BackupResul
 import com.yugentech.quill.ui.tabs.settingsScreen.components.dialogs.ExitGuestDialog
 import com.yugentech.quill.ui.tabs.settingsScreen.components.dialogs.TimerPickerDialog
 import com.yugentech.quill.notification.viewmodel.NotificationViewModel
+import com.yugentech.quill.notification.permission.NotificationAccess
+import com.yugentech.quill.notification.permission.rememberNotificationsAllowed
+import com.yugentech.quill.ui.common.components.NotificationPermissionDialog
 import com.yugentech.quill.ui.tabs.settingsScreen.viewmodel.SettingsViewModel
 import com.yugentech.theme.tokens.spacing
 import org.koin.androidx.compose.koinViewModel
@@ -124,11 +126,33 @@ fun SettingsScreen(
         }
     }
 
+    // The toggle shows notifications as on only when both Quill's own setting is on and the phone
+    // allows them, so a declined permission or notifications blocked in system settings show as off
+    var notificationsAllowed by rememberNotificationsAllowed()
+    val notificationsOn = notificationConfig.notificationsEnabled && notificationsAllowed
+    // Turning the toggle on while the phone blocks notifications sends the user to the permission
+    // prompt or to system settings; this finishes turning them on once they come back allowed.
+    var enableWhenAllowed by rememberSaveable { mutableStateOf(false) }
+    var showNotificationDialog by remember { mutableStateOf(false) }
+    val activity = LocalActivity.current
+
+    LaunchedEffect(notificationsAllowed, enableWhenAllowed) {
+        if (notificationsAllowed && enableWhenAllowed) {
+            enableWhenAllowed = false
+            notificationViewModel.setNotificationsEnabled(true)
+        }
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
-        if (isGranted) {
-            notificationViewModel.setNotificationsEnabled(true)
+        notificationsAllowed = NotificationAccess.isAllowed(context)
+        if (!isGranted) {
+            // Declined just now, Android can still ask next time: leave it. Android won't show its
+            // prompt any more (declined twice, or "don't ask again"): only system settings can help.
+            val canAskAgain = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
+            if (canAskAgain) enableWhenAllowed = false else showNotificationDialog = true
         }
     }
 
@@ -328,24 +352,27 @@ fun SettingsScreen(
             item {
                 SettingsSwitchItem(
                     title = stringResource(R.string.more_enable_notifications),
-                    subtitle = stringResource(R.string.more_enable_notifications_subtitle),
-                    checked = notificationConfig.notificationsEnabled,
+                    // Says why it's off when the phone is what's blocking them
+                    subtitle = stringResource(
+                        if (notificationsAllowed) R.string.more_enable_notifications_subtitle
+                        else R.string.more_enable_notifications_blocked
+                    ),
+                    checked = notificationsOn,
                     checkedIcon = Icons.Default.Notifications,
                     index = 0,
                     totalCount = 4,
                     onCheckedChange = { enabled ->
-                        if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            if (ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.POST_NOTIFICATIONS
-                                ) != PackageManager.PERMISSION_GRANTED
-                            ) {
-                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                notificationViewModel.setNotificationsEnabled(true)
+                        when {
+                            !enabled -> notificationViewModel.setNotificationsEnabled(false)
+                            notificationsAllowed -> notificationViewModel.setNotificationsEnabled(true)
+                            else -> {
+                                enableWhenAllowed = true
+                                if (NotificationAccess.needsRuntimePermission(context)) {
+                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    showNotificationDialog = true
+                                }
                             }
-                        } else {
-                            notificationViewModel.setNotificationsEnabled(enabled)
                         }
                         haptic.performHapticFeedback(if (enabled) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
                     }
@@ -357,7 +384,7 @@ fun SettingsScreen(
                     subtitle = notificationViewModel.formatReminderTime(),
                     checked = notificationConfig.dailyReminderEnabled,
                     checkedIcon = Icons.Default.Alarm,
-                    enabled = notificationConfig.notificationsEnabled,
+                    enabled = notificationsOn,
                     index = 1,
                     totalCount = 4,
                     onCheckedChange = { isChecked ->
@@ -371,7 +398,7 @@ fun SettingsScreen(
                         }
                     },
                     onClick = {
-                        if (notificationConfig.notificationsEnabled && notificationViewModel.canEnableReminders()) {
+                        if (notificationsOn && notificationViewModel.canEnableReminders()) {
                             showTimePickerDialog = true
                         }
                     }
@@ -383,7 +410,7 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.more_playful_reminders_subtitle),
                     checked = notificationConfig.playfulRemindersEnabled,
                     checkedIcon = Icons.Default.AutoAwesome,
-                    enabled = notificationConfig.notificationsEnabled,
+                    enabled = notificationsOn,
                     index = 2,
                     totalCount = 4,
                     onCheckedChange = {
@@ -583,6 +610,16 @@ fun SettingsScreen(
         MoreFromUsSheet(
             onDismiss = { showMoreApps = false },
             onSeeAll = onMoreApps
+        )
+    }
+
+    if (showNotificationDialog) {
+        NotificationPermissionDialog(
+            onDismiss = {
+                showNotificationDialog = false
+                enableWhenAllowed = false
+            },
+            onOpenSettings = { showNotificationDialog = false }
         )
     }
 

@@ -20,6 +20,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.transformLatest
 
 class LibraryViewModel(
     private val libraryRepository: LibraryRepository,
@@ -66,7 +69,7 @@ class LibraryViewModel(
      * [LibraryState.Content], following the books from there on.
      */
     val libraryState: StateFlow<LibraryState> = combine(
-        libraryRepository.hasLibraryBooks(),
+        hasBooksAfterGrace(),
         sectionsLoaded()
     ) { hasBooks, loaded ->
         when {
@@ -80,6 +83,23 @@ class LibraryViewModel(
     val isInitializing: StateFlow<Boolean> = libraryState
         .map { it == LibraryState.Loading }
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /**
+     * Whether the Library has books, except that the first "no" waits [EMPTY_GRACE_MS] before
+     * it's believed. Right after sign-in the account's books are still coming down from the
+     * cloud, so the Library would flash its empty state and then fill. With the wait it stays
+     * blank instead and shows the books straight away when they land (the wait is cut short),
+     * or the empty state if none come. Later changes, like removing the last book, aren't held.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun hasBooksAfterGrace(): Flow<Boolean> {
+        var settled = false
+        return libraryRepository.hasLibraryBooks().transformLatest { hasBooks ->
+            if (!hasBooks && !settled) delay(EMPTY_GRACE_MS)
+            settled = true
+            emit(hasBooks)
+        }
+    }
 
     /** False until each main section's query has returned once, then true. */
     private fun sectionsLoaded(): Flow<Boolean> = flow {
@@ -125,6 +145,9 @@ class LibraryViewModel(
         }
     }
 }
+
+/** How long the Library waits, when it first finds no books, before showing its empty state. */
+private const val EMPTY_GRACE_MS = 700L
 
 /** What the Library screen shows. */
 enum class LibraryState { Loading, Empty, Content }

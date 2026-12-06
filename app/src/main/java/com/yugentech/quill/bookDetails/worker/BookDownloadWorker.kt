@@ -40,11 +40,7 @@ class BookDownloadWorker(
         try {
             bookDao.updateDownloadStatus(bookId, DownloadStatus.DOWNLOADING, null)
 
-            val url = URL(downloadUrl)
-            val connection = url.openConnection() as HttpURLConnection
-            connection.connectTimeout = 15000
-            connection.readTimeout = 15000
-            connection.connect()
+            val connection = openBookConnection(downloadUrl)
 
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                 val errorMsg = when (connection.responseCode) {
@@ -89,6 +85,15 @@ class BookDownloadWorker(
                         }
                     }
                 }
+            }
+
+            // A web page saved as the book (an interstitial nobody saw through) would show as
+            // downloaded and then fail in the reader: an epub is a zip, so it starts with "PK".
+            if (!file.isZip()) {
+                Timber.w("Download of %s wasn't an epub", downloadUrl)
+                file.delete()
+                bookDao.updateDownloadStatus(bookId, DownloadStatus.FAILED, DownloadError.UNEXPECTED)
+                return@withContext Result.failure()
             }
 
             val parser = EpubParser(applicationContext)
@@ -141,7 +146,51 @@ class BookDownloadWorker(
         }
     }
 
+    /**
+     * Opens the book's file. Standard Ebooks answers a plain download with a "Your download has
+     * started" page (HTTP 200, HTML) whose meta refresh carries a download token; the token only
+     * works together with the cookie that page sets. So when HTML comes back, this follows the
+     * token with that cookie to reach the epub itself.
+     */
+    private fun openBookConnection(downloadUrl: String): HttpURLConnection {
+        val first = openConnection(URL(downloadUrl), cookie = null)
+        if (first.responseCode != HttpURLConnection.HTTP_OK || !first.isHtml()) return first
+
+        val page = first.inputStream.bufferedReader().use { it.readText() }
+        val cookie = first.headerFields
+            .filterKeys { it.equals("Set-Cookie", ignoreCase = true) }
+            .values.flatten()
+            .joinToString("; ") { it.substringBefore(';').trim() }
+            .ifEmpty { null }
+        val tokenPath = TOKEN_URL.find(page)?.groupValues?.get(1)?.replace("&amp;", "&")
+        first.disconnect()
+
+        // No token on the page: let the caller see the HTML and fail it as not an epub.
+        if (tokenPath == null) return openConnection(URL(downloadUrl), cookie)
+        return openConnection(URL(first.url, tokenPath), cookie)
+    }
+
+    private fun openConnection(url: URL, cookie: String?): HttpURLConnection =
+        (url.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 15000
+            setRequestProperty("Accept", "application/epub+zip, */*;q=0.8")
+            if (cookie != null) setRequestProperty("Cookie", cookie)
+            connect()
+        }
+
+    private fun HttpURLConnection.isHtml(): Boolean =
+        contentType?.contains("html", ignoreCase = true) == true
+
+    private fun File.isZip(): Boolean = length() >= 4 && inputStream().use { input ->
+        val head = ByteArray(2)
+        input.read(head) == 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()
+    }
+
     companion object {
+        /** The token link in the download page's meta refresh: `url=/…/book.epub?download-token=…`. */
+        private val TOKEN_URL = Regex("""url=([^"'\s>]+download-token=[^"'\s>]+)""")
+
         /** The progress it reports while the file comes in, read by the book's page. */
         const val KEY_PROGRESS_PERCENT = "PROGRESS_PERCENT"
         const val KEY_BYTES_DOWNLOADED = "BYTES_DOWNLOADED"

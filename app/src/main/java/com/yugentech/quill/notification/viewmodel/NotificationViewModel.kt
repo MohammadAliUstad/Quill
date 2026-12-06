@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -76,6 +77,18 @@ class NotificationViewModel(
     private fun requestExactAlarmPermission() {
         awaitingExactAlarmPermission = true
         _showExactAlarmDialog.value = true
+    }
+
+    /**
+     * Whether to ask for notifications at startup: the app's own setting is on (the user hasn't
+     * turned them off in Quill) and the prompt hasn't run before. The caller checks the device.
+     */
+    suspend fun shouldPromptForNotifications(): Boolean =
+        notificationDataStore.notificationConfigFlow.first().notificationsEnabled &&
+            !notificationDataStore.permissionPromptShownFlow.first()
+
+    fun markNotificationPromptShown() {
+        viewModelScope.launch { notificationDataStore.setPermissionPromptShown() }
     }
 
     fun setNotificationsEnabled(enabled: Boolean) {
