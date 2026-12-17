@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.about.moreApps.components
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Checklist
@@ -17,12 +18,13 @@ import com.yugentech.quill.ui.common.components.CapabilityItem
 
 @Composable
 fun RyoriHeroSection() {
+    val context = LocalContext.current
     AppHeroSection(
         name = "Ryori",
         tagline = stringResource(R.string.ryori_tagline),
         iconBackground = RyoriIconBackground,
         animationMillis = 1200,
-        onDownloadClick = null,
+        onDownloadClick = { openPlayStore(context, RYORI_PACKAGE) },
         icon = { isAnimating ->
             // Fills the tile: the drawable has a margin round the burger (still 64dp), so the
             // buns slide in from the tile's edges.

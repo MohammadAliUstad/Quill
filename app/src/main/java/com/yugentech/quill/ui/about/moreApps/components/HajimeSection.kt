@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.about.moreApps.components
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -17,12 +18,13 @@ import com.yugentech.quill.ui.common.components.CapabilityItem
 
 @Composable
 fun HajimeHeroSection() {
+    val context = LocalContext.current
     AppHeroSection(
         name = "Hajime",
         tagline = stringResource(R.string.hajime_tagline),
         iconBackground = HajimeIconBackground,
         animationMillis = 1660,
-        onDownloadClick = null,
+        onDownloadClick = { openPlayStore(context, HAJIME_PACKAGE) },
         icon = { isAnimating ->
             AnimatedHajimeIcon(
                 isAnimating = isAnimating,

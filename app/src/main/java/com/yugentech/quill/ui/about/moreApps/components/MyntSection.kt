@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.about.moreApps.components
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CallSplit
@@ -17,13 +18,13 @@ import com.yugentech.quill.ui.common.components.CapabilityItem
 
 @Composable
 fun MyntHeroSection() {
+    val context = LocalContext.current
     AppHeroSection(
         name = "Mynt",
         tagline = stringResource(R.string.mynt_tagline),
         iconBackground = MyntIconBackground,
         animationMillis = 1300,
-        // Not on the Play Store yet
-        onDownloadClick = null,
+        onDownloadClick = { openPlayStore(context, MYNT_PACKAGE) },
         icon = { isAnimating ->
             // Drawn larger than the tile, as Mynt itself does, so the wallet fills it and the
             // tile clips the safe-zone margin.

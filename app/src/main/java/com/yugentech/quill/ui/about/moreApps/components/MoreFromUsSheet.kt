@@ -74,16 +74,16 @@ fun MoreFromUsSheet(onDismiss: () -> Unit, onSeeAll: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val apps = listOf(
-        SheetEntry("Mynt", stringResource(R.string.mynt_tagline), null, MyntIconBackground, 1300) {
+        SheetEntry("Mynt", stringResource(R.string.mynt_tagline), MYNT_PACKAGE, MyntIconBackground, 1300) {
             AnimatedMyntIcon(isAnimating = it, modifier = Modifier.requiredSize(84.dp))
         },
-        SheetEntry("Hajime", stringResource(R.string.hajime_tagline), null, HajimeIconBackground, 1660) {
+        SheetEntry("Hajime", stringResource(R.string.hajime_tagline), HAJIME_PACKAGE, HajimeIconBackground, 1660) {
             AnimatedHajimeIcon(isAnimating = it, modifier = Modifier.requiredSize(100.dp))
         },
         SheetEntry("Sessions", stringResource(R.string.sessions_tagline), SESSIONS_PACKAGE, SessionsIconBackground, 900) {
             AnimatedSessionsIcon(isAnimating = it, modifier = Modifier.requiredSize(100.dp))
         },
-        SheetEntry("Ryori", stringResource(R.string.ryori_tagline), null, RyoriIconBackground, 1200) {
+        SheetEntry("Ryori", stringResource(R.string.ryori_tagline), RYORI_PACKAGE, RyoriIconBackground, 1200) {
             AnimatedRyoriIcon(isAnimating = it, modifier = Modifier.requiredSize(56.dp))
         }
     )

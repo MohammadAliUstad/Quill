@@ -39,6 +39,13 @@ private val updateIconShapes = listOf(
 @Composable
 fun UpdateCard(item: UpdateItem, index: Int, totalCount: Int) {
     val shape = itemShape(index, totalCount)
+    // Each badge takes its own container colour too, cycling with the shapes, as Hajime's do
+    val colors = MaterialTheme.colorScheme
+    val (badgeColor, onBadge) = listOf(
+        colors.primaryContainer to colors.onPrimaryContainer,
+        colors.secondaryContainer to colors.onSecondaryContainer,
+        colors.tertiaryContainer to colors.onTertiaryContainer
+    )[index % 3]
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
@@ -59,12 +66,12 @@ fun UpdateCard(item: UpdateItem, index: Int, totalCount: Int) {
                 modifier = Modifier
                     .size(44.dp)
                     .clip(updateIconShapes[index % updateIconShapes.size].toShape())
-                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .background(badgeColor)
             ) {
                 Icon(
                     imageVector = item.icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    tint = onBadge,
                     modifier = Modifier.size(22.dp)
                 )
             }

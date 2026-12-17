@@ -12,6 +12,9 @@ val RyoriIconBackground = Color(0xFFFDDCB5)
 val HajimeIconBackground = Color(0xFFF5F0E8)
 
 const val SESSIONS_PACKAGE = "com.yugentech.sessions"
+const val MYNT_PACKAGE = "com.yugentech.mynt"
+const val HAJIME_PACKAGE = "com.yugentech.hajime"
+const val RYORI_PACKAGE = "com.yugentech.ryori"
 
 /** Opens the Play Store app if installed, otherwise the store's web page. */
 fun openPlayStore(context: Context, packageName: String) {
