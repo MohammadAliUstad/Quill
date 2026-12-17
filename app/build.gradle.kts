@@ -62,6 +62,15 @@ android {
         }
     }
 
+    // Ship every translation in the base APK. With Play's default per-language splits, only the
+    // phone's language is installed, so picking another one in the app's Language screen falls
+    // back to English in release builds (debug builds install everything, so it works there).
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
