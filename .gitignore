@@ -28,3 +28,7 @@
 
 # Social poster credentials
 marketing/.env
+
+# Privacy policy and terms of service: kept locally, hosted on Google Sites
+PRIVACY_POLICY.*
+TERMS_OF_SERVICE.*
