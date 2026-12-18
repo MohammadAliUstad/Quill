@@ -11,8 +11,6 @@
         </td>
         <td width="70%" valign="middle">
             <h1>Quill</h1>
-            <h3>Read Deeper. Think Further.</h3>
-            <p><i>An intelligent EPUB reading companion that doesn't just hold your books, it understands them.</i></p>
         </td>
     </tr>
 </table>
@@ -22,26 +20,7 @@
   <a href="https://github.com/MohammadAliUstad/Quill/releases"><img alt="Get it on Github" src="badges/github.png" width="200"/></a>
 </p>
 
-<br/>
-
-[Report Bug](https://github.com/MohammadAliUstad/Quill/issues) · [Request Feature](https://github.com/MohammadAliUstad/Quill/issues) · [Download Latest Release](https://github.com/MohammadAliUstad/Quill/releases)
-
 </div>
-
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [What's New in 5.0.0](#-whats-new-in-500)
-- [Key Features](#-key-features)
-- [Screenshots](#-screenshots)
-- [How Aira Works](#how-aira-works)
-- [Technical Architecture](#technical-architecture)
-- [Setup & Installation](#setup--installation)
-- [Contributing](#-contributing)
-- [License](#-license)
-- [Contact & Support](#contact--support)
 
 ---
 
@@ -199,49 +178,27 @@ Each question uses 1 query and each Visualize image uses 3. Allowances reset dai
 
 ---
 
-## How Aira Works
-
-Aira combines **on-device retrieval** with **server-side generation**. Your book is indexed on the phone; only the handful of relevant passages for a given question are sent to the model.
-
-### 1. On-device indexing
-
-When a book is added, a background worker (WorkManager) processes it:
-
-1. The EPUB is split into chunks of about 1,500 characters with a 250-character overlap.
-2. Each chunk is embedded with **BAAI/bge-small-en-v1.5**, running locally through **ONNX Runtime**.
-3. Chunks and their embeddings are stored in **Room**, with an **FTS4** full-text index alongside.
-
-### 2. Retrieval
-
-- **Hybrid search:** semantic vector similarity and FTS4 keyword matching, merged with **Reciprocal Rank Fusion**.
-- **Spoiler lock:** retrieval is capped at the reader's current chapter, so passages from unread chapters are never sent.
-- **Action-specific strategies** for the character tools:
-  - **Who is this?** takes the character's first mentions verbatim, then spreads picks evenly across your reading progress in zones, ranked by how much each passage actually describes them (personality, role, relationships, appearance).
-  - **Recent Role** uses their latest appearances.
-  - **Character arc questions** asked in chat ("how has she changed?") split their arc 20/60/20: their introduction, a scattered and semantically ranked middle, and their most recent scenes.
-  - Overlapping duplicate chunks are removed, and a per-chapter cap stops any single chapter from dominating.
-- **Chapter summaries** read the chapter straight from the EPUB rather than stitching overlapping chunks back together.
-
-### 3. Generation
-
-Retrieved passages and a task-specific prompt go to **Firebase Cloud Functions**, which call Google's models:
-
-| Task | Model / Service |
-|---|---|
-| Book chat, general chat | Gemini 3.8 Flash |
-| Quick actions, intent routing | Gemini 3.5 Flash-Lite |
-| Visualize (illustrations) | Gemini 2.5 Flash Image |
-| Read aloud | Google Cloud Text-to-Speech |
-
-The models for each function are set in one place, `functions/src/core/models.ts`, and called through the `@google/genai` SDK. The app sends the reader's position with each question, and every plot question is routed through retrieval.
-
-Prompts share one set of rules (`functions/src/ai/prompts/aira.ts`) that enforce strict grounding and attribution: Aira states only what the passages show, never borrows a detail from a different character, never fills in plot from what the model already knows about a book, and declines requests unrelated to reading.
-
----
-
 ## Technical Architecture
 
-Quill uses a multi-module MVVM + Clean Architecture setup.
+Quill uses a multi-module MVVM + Clean Architecture setup, with Aira's retrieval on the phone and generation in Firebase Cloud Functions.
+
+```text
+Language:             Kotlin
+UI Framework:         Jetpack Compose (Material 3 Expressive)
+Architecture:         MVVM + Clean Architecture (multi-module)
+Dependency Injection: Koin
+EPUB Engine:          Readium Kotlin Toolkit
+Local Database:       Room (+ FTS4)
+Preferences:          DataStore
+Backend Services:     Firebase (Auth, Firestore, Cloud Functions, Analytics, Crashlytics)
+AI:                   Gemini, on-device embeddings with ONNX Runtime
+Concurrency:          Kotlin Coroutines & Flow
+Background Tasks:     WorkManager, AlarmManager
+In-App Purchases:     Google Play Billing
+Min / Target SDK:     26 (Android 8.0) / 37
+```
+
+### Project Layout
 
 ```text
 Quill/
@@ -259,27 +216,62 @@ Quill/
                 detectIntent, visualizeScene, speakText
 ```
 
+### How Aira Works
+
+Aira combines **on-device retrieval** with **server-side generation**. Your book is indexed on the phone; only the handful of relevant passages for a given question are sent to the model.
+
+#### 1. On-device indexing
+
+When a book is added, a background worker (WorkManager) processes it:
+
+1. The EPUB is split into chunks of about 1,500 characters with a 250-character overlap.
+2. Each chunk is embedded with **BAAI/bge-small-en-v1.5**, running locally through **ONNX Runtime**.
+3. Chunks and their embeddings are stored in **Room**, with an **FTS4** full-text index alongside.
+
+#### 2. Retrieval
+
+- **Hybrid search:** semantic vector similarity and FTS4 keyword matching, merged with **Reciprocal Rank Fusion**.
+- **Spoiler lock:** retrieval is capped at the reader's current chapter, so passages from unread chapters are never sent.
+- **Action-specific strategies** for the character tools:
+  - **Who is this?** takes the character's first mentions verbatim, then spreads picks evenly across your reading progress in zones, ranked by how much each passage actually describes them (personality, role, relationships, appearance).
+  - **Recent Role** uses their latest appearances.
+  - **Character arc questions** asked in chat ("how has she changed?") split their arc 20/60/20: their introduction, a scattered and semantically ranked middle, and their most recent scenes.
+  - Overlapping duplicate chunks are removed, and a per-chapter cap stops any single chapter from dominating.
+- **Chapter summaries** read the chapter straight from the EPUB rather than stitching overlapping chunks back together.
+
+#### 3. Generation
+
+Retrieved passages and a task-specific prompt go to **Firebase Cloud Functions**, which call Google's models:
+
+| Task | Model / Service |
+|---|---|
+| Book chat, general chat | Gemini 3.8 Flash |
+| Quick actions, intent routing | Gemini 3.5 Flash-Lite |
+| Visualize (illustrations) | Gemini 2.5 Flash Image |
+| Read aloud | Google Cloud Text-to-Speech |
+
+The models for each function are set in one place, `functions/src/core/models.ts`, and called through the `@google/genai` SDK. The app sends the reader's position with each question, and every plot question is routed through retrieval.
+
+Prompts share one set of rules (`functions/src/ai/prompts/aira.ts`) that enforce strict grounding and attribution: Aira states only what the passages show, never borrows a detail from a different character, never fills in plot from what the model already knows about a book, and declines requests unrelated to reading.
+
 ### Tech Stack
 
-```text
-Language:             Kotlin 2.3
-UI:                   Jetpack Compose, Material 3 Expressive, Haze (blur), Coil
-Architecture:         MVVM + Clean Architecture (multi-module)
-Dependency Injection: Koin
-EPUB Engine:          Readium Kotlin Toolkit
-Local Storage:        Room (+ FTS4), DataStore
-Background Work:      WorkManager, AlarmManager
-Audio:                Media3 ExoPlayer
-Embeddings:           BAAI/bge-small-en-v1.5 via ONNX Runtime (on-device)
-AI Models:            Gemini 3.8 Flash, Gemini 3.5 Flash-Lite, Gemini 2.5 Flash Image
-                      (via the @google/genai SDK)
-Speech:               Google Cloud Text-to-Speech
-Networking:           Ktor (Standard Ebooks OPDS)
-Backend:              Firebase Auth, Firestore, Cloud Functions, Crashlytics, Analytics
-Payments:             Google Play Billing
-Concurrency:          Kotlin Coroutines & Flow
-Min / Target SDK:     26 / 37
-```
+* **Kotlin** - Modern, concise, and safe programming language.
+* **Jetpack Compose** - Declarative UI toolkit for building native Android interfaces.
+* **Material 3 Expressive** - The newest Material Design system for beautiful, accessible UIs.
+* **MVVM + Clean Architecture** - Separation of concerns across modules.
+* **Readium Kotlin Toolkit** - The EPUB engine behind the reader.
+* **Room Database** - Your library, highlights and Aira's FTS4 index.
+* **DataStore** - Settings and preferences, stored on the device.
+* **ONNX Runtime** - Runs the BAAI/bge-small-en-v1.5 embedding model on the phone.
+* **Gemini** - Gemini 3.8 Flash, Gemini 3.5 Flash-Lite and Gemini 2.5 Flash Image, through the `@google/genai` SDK.
+* **Google Cloud Text-to-Speech** - Read aloud.
+* **Media3 ExoPlayer** - Ambient sounds.
+* **Ktor** - The Standard Ebooks catalogue.
+* **Firebase** - Sign-in, cloud sync and Cloud Functions, plus usage analytics and crash reporting. Guest mode stays on the phone.
+* **WorkManager** - Indexes books in the background and schedules reminders.
+* **Coroutines & Flow** - Asynchronous programming made simple.
+* **Google Play Billing** - Quill Pro subscriptions.
 
 ---
 
@@ -287,68 +279,54 @@ Min / Target SDK:     26 / 37
 
 ### Prerequisites
 
-- Android Studio (latest stable recommended)
-- JDK 17 or higher
-- Android SDK with API 37 installed (the app runs on API 26+)
-- Node.js 24 and the Firebase CLI (for Cloud Functions)
-- A Firebase project on the **Blaze** plan (required for Cloud Functions and outbound API calls)
+* Android Studio (latest version recommended)
+* JDK 17 or higher
+* Android SDK API 26+
+* Node.js 24 and the Firebase CLI, for Cloud Functions
+* A Firebase project on the **Blaze** plan, needed for Cloud Functions and outbound API calls
 
-### 1. Clone the repository
+### Steps
 
+1. **Clone the Repository**
 ```bash
 git clone https://github.com/MohammadAliUstad/Quill.git
 cd Quill
 ```
 
-### 2. Configure Firebase
+2. **Firebase Configuration**
+* Create a project in the [Firebase Console](https://console.firebase.google.com/) and add an Android app with the package name `com.yugentech.quill`
+* Download the `google-services.json` file and place it in the `app/` directory
+* Enable **Authentication**, **Firestore** and **Crashlytics**
 
-1. Create a project in the [Firebase Console](https://console.firebase.google.com/).
-2. Add an Android app with the package name `com.yugentech.quill`.
-3. Download `google-services.json` and place it in the `app/` directory.
-4. Enable **Authentication**, **Firestore**, and **Crashlytics**.
-
-### 3. Deploy the Cloud Functions
-
+3. **Deploy the Cloud Functions**
 ```bash
 cd functions
 npm install
-
-# Gemini API key used by the chat, intent, and Visualize functions
 firebase functions:secrets:set GEMINI_API_KEY
-
 firebase deploy --only functions
 ```
+* For read aloud, enable the **Cloud Text-to-Speech API** in the Google Cloud project linked to Firebase
 
-For **read aloud**, enable the **Cloud Text-to-Speech API** in the Google Cloud project linked to Firebase.
-
-### 4. Add the embedding model
-
-Place the ONNX export of `bge-small-en-v1.5` and its tokenizer in the `aira` module's assets:
-
+4. **Add the Embedding Model**
+* Place the ONNX export of `bge-small-en-v1.5` and its tokenizer in the `aira` module's assets:
 ```text
 aira/src/main/assets/model.onnx
 aira/src/main/assets/tokenizer.json
 ```
 
-### 5. Build & run
+5. **Build & Run**
+* Open the project in Android Studio
+* Sync Gradle files
+* Select your target device/emulator
+* Click Run ▶️
 
-1. Open the project in Android Studio and sync Gradle.
-2. Select a device or emulator.
-3. Click **Run ▶️**.
-
-> **Quill Pro (optional):** to test subscriptions, create a subscription with the product ID `quill_pro_monthly` in the Google Play Console.
+To test Quill Pro, create a subscription with the product ID `quill_pro_monthly` in the Google Play Console.
 
 ---
 
 ## 🤝 Contributing
 
-Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
-
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a pull request
+Pull requests are welcome: fork the repo, make your change on a branch, and open a pull request against `main`.
 
 ---
 
@@ -373,26 +351,8 @@ By submitting a pull request, you agree that your contribution is licensed under
 
 ---
 
-## Contact & Support
+## Contact
 
-If you run into an issue or have an idea for a future update, please open an issue on GitHub or contact the developer directly.
+Found a bug or have an idea? [Open an issue](https://github.com/MohammadAliUstad/Quill/issues) or [send an email](mailto:mohammadaliustad@gmail.com).
 
-**Developer:** Mohammad Ali Ustad
-
-**Email:** Mohammadaliustad@gmail.com
-
-**Company:** Yugen Tech
-
-<div align="center">
-
-### Show Your Support
-
-If you find this project helpful, please consider giving it a ⭐!
-
-</div>
-
----
-
-<div align="center">
-<sub>Built with ❤️ by Yugen Tech</sub>
-</div>
+Quill is made by [Mohammad Ali Ustad](https://github.com/MohammadAliUstad) under [Yugen Tech](https://play.google.com/store/apps/developer?id=Yugen+Tech).
