@@ -1,5 +1,11 @@
 package com.yugentech.quill.ui.main.components
 
+import com.yugentech.theme.layout.barsAndCutout
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.Column
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -156,11 +162,79 @@ fun BottomBar(
     }
 }
 
+/** What the side dock keeps from the edge of the window, and from the page. */
+private val SideDockStartGap: Dp = 12.dp
+private val SideDockEndGap: Dp = 4.dp
+
+/** How much of the window's start the [SideBar] takes, beside whatever the system takes there. */
+val SideBarWidth: Dp = SideDockStartGap + DockHeight + SideDockEndGap
+
+/**
+ * The [BottomBar] stood on end, for a window on its side: there the bottom dock would take a good
+ * part of what little height there is, while the sides have room to spare. The tabs are icons only
+ * (a name has no room to slide out sideways), with the + button under the pill.
+ *
+ * It floats over the start of the page, so a backdrop runs on underneath it; the pages keep their
+ * content clear of it by [SideBarWidth].
+ */
+@Composable
+fun SideBar(
+    tabs: List<QuillTab>,
+    currentTab: QuillTab,
+    onTabSelected: (QuillTab) -> Unit,
+    isImporting: Boolean,
+    onImportClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .windowInsetsPadding(barsAndCutout().only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
+            .padding(start = SideDockStartGap, end = SideDockEndGap),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Surface(
+            modifier = Modifier.width(DockHeight),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.padding(vertical = 8.dp)
+            ) {
+                tabs.forEach { tab ->
+                    DockTab(
+                        tab = tab,
+                        isSelected = tab == currentTab,
+                        showLabel = false,
+                        onClick = { if (tab != currentTab) onTabSelected(tab) }
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        ImportButton(
+            isImporting = isImporting,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                onImportClick()
+            }
+        )
+    }
+}
+
+/** One tab. Without [showLabel] it stays a round icon when selected, for the [SideBar]. */
 @Composable
 private fun DockTab(
     tab: QuillTab,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    showLabel: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
@@ -175,7 +249,7 @@ private fun DockTab(
         label = "dockTabContent"
     )
     val horizontalPad by animateDpAsState(
-        targetValue = if (isSelected) 16.dp else 12.dp,
+        targetValue = if (isSelected && showLabel) 16.dp else 12.dp,
         animationSpec = motion.fastSpatialSpec(),
         label = "dockTabPad"
     )
@@ -208,7 +282,7 @@ private fun DockTab(
         }
         // The name slides out beside the icon on the selected tab only
         AnimatedVisibility(
-            visible = isSelected,
+            visible = isSelected && showLabel,
             enter = fadeIn(motion.fastEffectsSpec()) +
                 expandHorizontally(motion.fastSpatialSpec(), expandFrom = Alignment.Start),
             exit = fadeOut(motion.fastEffectsSpec()) +

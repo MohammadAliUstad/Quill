@@ -6,6 +6,7 @@ import com.yugentech.quill.sources.shared.SourceMaintenanceMonitor
 import com.yugentech.quill.ui.common.components.LocalSourcesDown
 import org.koin.compose.koinInject
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
@@ -48,6 +49,13 @@ class MainActivity : FragmentActivity() {
     // Below Android 13, the language picked in the app (see AppLocale); from 13 the system's
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
+    // Turning the screen doesn't recreate it (see configChanges in the manifest): Compose lays it
+    // out again in place. Only a language switched since the app opened needs putting back.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppLocale.restore(this)
     }
 
     // Something may have been bought, redeemed or cancelled in the Play Store while the app

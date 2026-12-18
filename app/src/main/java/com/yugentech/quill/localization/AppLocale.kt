@@ -14,7 +14,7 @@ import java.util.Locale
  * The app's own language, apart from the phone's.
  *
  * Switching never restarts the app or recreates the screen. MainActivity declares
- * `configChanges="locale|layoutDirection|screenLayout"` (Android reports every language switch as
+ * `locale|layoutDirection|screenLayout` in its `configChanges` (Android reports every language switch as
  * a layoutDirection change too, even between two left-to-right languages, and it can also flip
  * screenLayout bits; leave any of them out and the system rebuilds the screen), so a language change reaches the running screen as a
  * configuration change and Compose redraws in place: same back stack, same state, no blink.
@@ -59,6 +59,19 @@ object AppLocale {
     }
 
     /**
+     * Below Android 13, after the system has applied a new configuration (the screen was turned):
+     * it starts again from the language the app was opened in ([wrap]), which undoes a switch made
+     * since. Puts the current pick back, if it was lost.
+     */
+    fun restore(activity: Activity) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+        val locale = storedTag(activity)?.let { Locale.forLanguageTag(it) } ?: systemLocale(activity)
+        val isLost = listOf(activity.resources, activity.applicationContext.resources)
+            .any { it.configuration.locales[0] != locale }
+        if (isLost) applyInPlace(activity, locale)
+    }
+
+    /**
      * [base] in the picked language, for `attachBaseContext` of the app and the activity.
      * Below Android 13 only; from 13 the system applies the per-app language itself. The reader
      * (its own module) does the same through theme's LocaleContext, which reads this same pick.
@@ -74,9 +87,9 @@ object AppLocale {
         val locale = Locale.forLanguageTag(tag)
         // Dates and numbers formatted with the default locale follow along too
         Locale.setDefault(locale)
-        val configuration = Configuration(base.resources.configuration).apply {
-            setLocales(LocaleList(locale))
-        }
+        // The language and nothing else: whatever is set here stays as it is for good, so a copy of
+        // the whole configuration would keep the screen in the shape it opened in as it's turned
+        val configuration = Configuration().apply { setLocales(LocaleList(locale)) }
         return base.createConfigurationContext(configuration)
     }
 

@@ -1,5 +1,10 @@
 package com.yugentech.quill.ui.main.parent
 
+import com.yugentech.quill.ui.main.components.SideBarWidth
+import com.yugentech.quill.ui.main.components.SideBar
+import com.yugentech.theme.layout.isLandscape
+import com.yugentech.theme.layout.expandedBy
+import com.yugentech.theme.layout.barsAndCutout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.Manifest
@@ -189,17 +194,23 @@ fun MainScreen(
         showExitDialog = true
     }
 
+    // On its side, the dock stands at the start of the window instead of along the bottom
+    val hasSideBar = isLandscape()
+
     Scaffold(
         modifier = Modifier.nestedScroll(nestedScrollConnection),
         bottomBar = {
-            BottomBar(
-                tabs = quillTabs,
-                currentTab = currentTab,
-                onTabSelected = { tab -> currentTab = tab },
-                isImporting = isImporting,
-                onImportClick = { showFilePickerSheet = true },
-            )
+            if (!hasSideBar) {
+                BottomBar(
+                    tabs = quillTabs,
+                    currentTab = currentTab,
+                    onTabSelected = { tab -> currentTab = tab },
+                    isImporting = isImporting,
+                    onImportClick = { showFilePickerSheet = true },
+                )
+            }
         },
+        contentWindowInsets = barsAndCutout(),
         floatingActionButton = {
             // One button per tab, in the same spot: switching tabs scales one out as the other
             // scales in. Both shrink to their icon while the page scrolls down.
@@ -237,6 +248,9 @@ fun MainScreen(
             }
         },
     ) { innerPadding ->
+        // The pages fill the window, so their backdrops run under the dock and the camera cutout,
+        // and keep their content clear of both by this
+        val pagePadding = if (hasSideBar) innerPadding.expandedBy(start = SideBarWidth) else innerPadding
         val transitions = rememberNavTransitions()
         Box(modifier = Modifier.fillMaxSize()) {
             AnimatedContent(
@@ -252,7 +266,7 @@ fun MainScreen(
                 saveableStateHolder.SaveableStateProvider(tab) {
                     when (tab) {
                         QuillTab.Library -> LibraryScreen(
-                            contentPadding = innerPadding,
+                            contentPadding = pagePadding,
                             onLibraryBookClick = onLibraryBookClick,
                             viewModel = libraryViewModel,
                             onResumeClick = onResumeClick,
@@ -263,7 +277,7 @@ fun MainScreen(
                         )
 
                         QuillTab.Discover -> DiscoverScreen(
-                            contentPadding = innerPadding,
+                            contentPadding = pagePadding,
                             onBookClick = { book -> onDiscoverBookClick(book) },
                             onShelfClick = onShelfClick,
                             onSearchExpandedChange = { isDiscoverSearchOpen = it },
@@ -271,7 +285,7 @@ fun MainScreen(
                         )
 
                         QuillTab.Settings -> SettingsScreen(
-                            contentPadding = innerPadding,
+                            contentPadding = pagePadding,
                             userData = userData,
                             streakCount = userUiState.streakCount,
                             onUpdateName = userViewModel::updateName,
@@ -308,6 +322,17 @@ fun MainScreen(
                     .height(innerPadding.calculateBottomPadding() + BottomFadeExtra)
                     .background(rememberSmoothBottomScrimBrush(MaterialTheme.colorScheme.background))
             )
+
+            if (hasSideBar) {
+                SideBar(
+                    tabs = quillTabs,
+                    currentTab = currentTab,
+                    onTabSelected = { tab -> currentTab = tab },
+                    isImporting = isImporting,
+                    onImportClick = { showFilePickerSheet = true },
+                    modifier = Modifier.align(Alignment.CenterStart)
+                )
+            }
 
             // Centralized update announcements & dialogs (shown once per release)
             AnnouncementHost(

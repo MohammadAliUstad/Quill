@@ -41,9 +41,9 @@ object LocaleContext {
         val locale = Locale.forLanguageTag(tag)
         // Dates and numbers formatted with the default locale follow along too
         Locale.setDefault(locale)
-        val configuration = Configuration(base.resources.configuration).apply {
-            setLocales(LocaleList(locale))
-        }
+        // The language and nothing else: whatever is set here stays as it is for good, so a copy of
+        // the whole configuration would keep the screen in the shape it opened in as it's turned
+        val configuration = Configuration().apply { setLocales(LocaleList(locale)) }
         return base.createConfigurationContext(configuration)
     }
 
