@@ -1,5 +1,16 @@
 package com.yugentech.quill.ui.book.bookDetails.parent
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import com.yugentech.theme.layout.withinWindowHeight
+import com.yugentech.theme.layout.readableSidePadding
+import com.yugentech.theme.layout.isTwoPane
+import com.yugentech.theme.layout.barsAndCutout
+import com.yugentech.theme.layout.TwoPaneMaxWidth
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.AnimatedVisibility
@@ -105,16 +116,24 @@ fun BookDetailsScreen(
     val lazyListState = rememberLazyListState()
     val density = LocalDensity.current
 
-    val showTopBarTitle by remember {
+    // With two panes the header has the left one to itself, so what follows its scroll (the title
+    // in the top bar, the backdrop) goes by that pane's
+    val isTwoPane = isTwoPane()
+    val headerScrollState = rememberScrollState()
+
+    val showTopBarTitle by remember(isTwoPane) {
         derivedStateOf {
-            lazyListState.firstVisibleItemIndex > 0 ||
+            if (isTwoPane) headerScrollState.value > with(density) { 50.dp.toPx() }
+            else lazyListState.firstVisibleItemIndex > 0 ||
                     lazyListState.firstVisibleItemScrollOffset > with(density) { 50.dp.toPx() }
         }
     }
 
-    val parallaxScrollOffset by remember {
+    val parallaxScrollOffset by remember(isTwoPane) {
         derivedStateOf {
-            if (lazyListState.firstVisibleItemIndex == 0) {
+            if (isTwoPane) {
+                headerScrollState.value
+            } else if (lazyListState.firstVisibleItemIndex == 0) {
                 lazyListState.firstVisibleItemScrollOffset
             } else {
                 10000
@@ -130,6 +149,7 @@ fun BookDetailsScreen(
             .nestedScroll(scrollBehavior.nestedScrollConnection)
             .nestedScroll(fabNestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = barsAndCutout(),
         topBar = {
             BookDetailsTopBar(
                 bookTitle = book.title,
@@ -168,68 +188,61 @@ fun BookDetailsScreen(
             BookParallaxBackground(
                 book = book,
                 scrollState = parallaxScrollOffset,
-                headerHeight = 550.dp
+                headerHeight = withinWindowHeight(550.dp)
             )
 
-            LazyColumn(
-                state = lazyListState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    bottom = innerPadding.calculateBottomPadding() + 8.dp
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                item {
-                    BookHeaderContent(
-                        book = book,
-                        topPadding = innerPadding.calculateTopPadding(),
-                        isSourceDown = uiState.isSourceDown,
-                        downloadProgress = uiState.downloadProgress,
-                        onCategoryClick = { showCategorySheet = true },
-                        onDownloadClick = {
-                            if (downloadStatus == DownloadStatus.DOWNLOADED) {
-                                showDeleteDialog = true
-                            } else {
-                                bookDetailsViewModel.onDownloadClick()
-                            }
-                        },
-                        onReadClick = { onReadClick(book.id, null) }
-                    )
-                }
-
-                item { Spacer(modifier = Modifier.height(4.dp)) }
-
-                item {
-                    AnimatedVisibility(
-                        visible = book.progressPercent > 0f,
-                        enter = fadeIn(tween(300, easing = FastOutSlowInEasing)) +
-                                expandVertically(
-                                    animationSpec = tween(350, easing = FastOutSlowInEasing),
-                                    expandFrom = Alignment.Top
-                                ),
-                        exit = fadeOut(tween(100, easing = FastOutLinearInEasing)) +
-                               shrinkVertically(
-                                   animationSpec = tween(220, delayMillis = 100, easing = FastOutSlowInEasing),
-                                   shrinkTowards = Alignment.Top
-                               )
-                    ) {
-                        Column {
-                            ReadingProgressSection(
-                                book = book,
-                                onContinueClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                    onReadClick(book.id, null)
-                                }
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
+            // The page's parts, laid out below as one column, or as two when there's room
+            val header: @Composable () -> Unit = {
+                BookHeaderContent(
+                    book = book,
+                    topPadding = innerPadding.calculateTopPadding(),
+                    isSourceDown = uiState.isSourceDown,
+                    downloadProgress = uiState.downloadProgress,
+                    onCategoryClick = { showCategorySheet = true },
+                    onDownloadClick = {
+                        if (downloadStatus == DownloadStatus.DOWNLOADED) {
+                            showDeleteDialog = true
+                        } else {
+                            bookDetailsViewModel.onDownloadClick()
                         }
+                    },
+                    onReadClick = { onReadClick(book.id, null) }
+                )
+            }
+
+            val progress: @Composable () -> Unit = {
+                AnimatedVisibility(
+                    visible = book.progressPercent > 0f,
+                    enter = fadeIn(tween(300, easing = FastOutSlowInEasing)) +
+                            expandVertically(
+                                animationSpec = tween(350, easing = FastOutSlowInEasing),
+                                expandFrom = Alignment.Top
+                            ),
+                    exit = fadeOut(tween(100, easing = FastOutLinearInEasing)) +
+                           shrinkVertically(
+                               animationSpec = tween(220, delayMillis = 100, easing = FastOutSlowInEasing),
+                               shrinkTowards = Alignment.Top
+                           )
+                ) {
+                    Column {
+                        ReadingProgressSection(
+                            book = book,
+                            onContinueClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                onReadClick(book.id, null)
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
+            }
 
-                // Can't be downloaded while its source is down for maintenance: that's what the
-                // page says in place of the description, as Discover's maintenance card does
-                val isUnavailable = uiState.isSourceDown &&
-                    downloadStatus != DownloadStatus.DOWNLOADED && downloadStatus != DownloadStatus.DOWNLOADING
+            // Can't be downloaded while its source is down for maintenance: that's what the
+            // page says in place of the description, as Discover's maintenance card does
+            val isUnavailable = uiState.isSourceDown &&
+                downloadStatus != DownloadStatus.DOWNLOADED && downloadStatus != DownloadStatus.DOWNLOADING
+
+            fun LazyListScope.descriptionAndChapters() {
                 if (!uiState.isLoading && isUnavailable) {
                     item {
                         SourceMaintenanceSection(
@@ -267,6 +280,58 @@ fun BookDetailsScreen(
                         },
                         modifier = Modifier.padding(horizontal = 24.dp)
                     )
+                }
+            }
+
+            if (isTwoPane) {
+                // The book and its actions on the left, what's in it on the right, each scrolling
+                // on its own
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = readableSidePadding(minPadding = 0.dp, maxContentWidth = TwoPaneMaxWidth))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(0.47f)
+                            .fillMaxHeight()
+                            .verticalScroll(headerScrollState)
+                            .padding(bottom = innerPadding.calculateBottomPadding() + 8.dp)
+                    ) {
+                        header()
+                        Spacer(modifier = Modifier.height(4.dp))
+                        progress()
+                    }
+                    LazyColumn(
+                        state = lazyListState,
+                        modifier = Modifier
+                            .weight(0.53f)
+                            .fillMaxHeight(),
+                        contentPadding = PaddingValues(
+                            top = innerPadding.calculateTopPadding() + 8.dp,
+                            bottom = innerPadding.calculateBottomPadding() + 8.dp
+                        ),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        descriptionAndChapters()
+                    }
+                }
+            } else {
+                LazyColumn(
+                    state = lazyListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        bottom = innerPadding.calculateBottomPadding() + 8.dp
+                    ),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    item { header() }
+
+                    item { Spacer(modifier = Modifier.height(4.dp)) }
+
+                    item { progress() }
+
+                    descriptionAndChapters()
                 }
             }
         }

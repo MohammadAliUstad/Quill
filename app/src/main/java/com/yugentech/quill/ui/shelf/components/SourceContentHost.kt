@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.shelf.components
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -45,6 +46,7 @@ fun SourceContentHost(
     topPadding: Dp,
     bottomPadding: Dp,
     modifier: Modifier = Modifier,
+    sidePadding: Dp = 16.dp,
     books: @Composable (List<Book>) -> Unit
 ) {
     val entrances = remember { EntranceTracker() }
@@ -64,7 +66,8 @@ fun SourceContentHost(
             SourceContent.Loading -> BooksGridSkeleton(
                 columns = skeletonColumns,
                 topPadding = topPadding,
-                bottomPadding = bottomPadding
+                bottomPadding = bottomPadding,
+                sidePadding = sidePadding
             )
 
             is SourceContent.Books -> key(state.listKey) {

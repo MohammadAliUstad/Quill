@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.book.airaChat.components
 
+import com.yugentech.theme.layout.isCompactHeight
+import com.yugentech.theme.layout.readableSidePadding
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -51,6 +53,50 @@ fun AiraChatHeader(
     spoilerLockEnabled: Boolean
 ) {
     val surfaceColor = MaterialTheme.colorScheme.surface
+    // On a phone on its side: a smaller avatar, and the spoiler lock beside the chapter
+    val isCompact = isCompactHeight()
+    val avatarSize = if (isCompact) 56.dp else 88.dp
+    val imageScale = avatarSize / 88.dp
+    val spoilerChip: @Composable (Modifier) -> Unit = { chipModifier ->
+        val backgroundColor by animateColorAsState(
+            targetValue = if (spoilerLockEnabled)
+                MaterialTheme.colorScheme.primaryContainer
+            else
+                MaterialTheme.colorScheme.surfaceVariant,
+            label = "spoilerBgColor"
+        )
+
+        val textColor by animateColorAsState(
+            targetValue = if (spoilerLockEnabled)
+                MaterialTheme.colorScheme.onPrimaryContainer
+            else
+                MaterialTheme.colorScheme.onSurfaceVariant,
+            label = "spoilerTextColor"
+        )
+
+        Surface(
+            shape = CircleShape,
+            color = backgroundColor,
+            modifier = chipModifier
+        ) {
+            AnimatedContent(
+                targetState = spoilerLockEnabled,
+                transitionSpec = {
+                    (fadeIn(tween(200)) + slideInVertically(tween(200)) { it / 2 }) togetherWith
+                            (fadeOut(tween(100)) + slideOutVertically(tween(200)) { -it / 2 })
+                },
+                label = "spoilerTextAnimation"
+            ) { isLocked ->
+                Text(
+                    text = if (isLocked) stringResource(R.string.spoiler_lock_active) else stringResource(R.string.spoiler_lock_disabled),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = textColor,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
 
     Column(
         modifier = modifier
@@ -69,13 +115,14 @@ fun AiraChatHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+                .padding(horizontal = readableSidePadding(20.dp))
+                .padding(bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Avatar
             Box(
                 modifier = Modifier
-                    .size(88.dp)
+                    .size(avatarSize)
                     .border(
                         width = 1.dp,
                         color = MaterialTheme.colorScheme.primary,
@@ -95,8 +142,8 @@ fun AiraChatHeader(
                     ),
                     contentDescription = "Aira",
                     modifier = Modifier
-                        .requiredSize(116.dp)
-                        .offset(x = (-2).dp, y = 12.dp)
+                        .requiredSize(116.dp * imageScale)
+                        .offset(x = (-2).dp * imageScale, y = 12.dp * imageScale)
                 )
             }
 
@@ -120,55 +167,25 @@ fun AiraChatHeader(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
+                    maxLines = if (isCompact) 1 else 2,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                val backgroundColor by animateColorAsState(
-                    targetValue = if (spoilerLockEnabled)
-                        MaterialTheme.colorScheme.primaryContainer
-                    else
-                        MaterialTheme.colorScheme.surfaceVariant,
-                    label = "spoilerBgColor"
-                )
-
-                val textColor by animateColorAsState(
-                    targetValue = if (spoilerLockEnabled)
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "spoilerTextColor"
-                )
-
-                Surface(
-                    shape = CircleShape,
-                    color = backgroundColor,
-                    modifier = Modifier.offset(x = (-10).dp)
-                ) {
-                    AnimatedContent(
-                        targetState = spoilerLockEnabled,
-                        transitionSpec = {
-                            (fadeIn(tween(200)) + slideInVertically(tween(200)) { it / 2 }) togetherWith
-                                    (fadeOut(tween(100)) + slideOutVertically(tween(200)) { -it / 2 })
-                        },
-                        label = "spoilerTextAnimation"
-                    ) { isLocked ->
-                        Text(
-                            text = if (isLocked) stringResource(R.string.spoiler_lock_active) else stringResource(R.string.spoiler_lock_disabled),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = textColor,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
+                if (!isCompact) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    spoilerChip(Modifier.offset(x = (-10).dp))
                 }
+            }
+
+            if (isCompact) {
+                Spacer(modifier = Modifier.width(12.dp))
+                spoilerChip(Modifier)
             }
         }
 
-        // Keeps the header (and its fade) at the 100dp the chat list reserves as top padding:
-        // 88dp avatar + 8dp row padding + this. Any taller and the fade covers the first message.
+        // Keeps the header (and its fade) at the 100dp (68dp when compact) the chat list reserves
+        // as top padding: 88dp (56dp) avatar + 8dp row padding + this. Any taller and the fade
+        // covers the first message.
         Spacer(modifier = Modifier.height(4.dp))
     }
 }

@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.book.airaChat.components
 
+import com.yugentech.theme.layout.isCompactHeight
+import com.yugentech.theme.layout.readableSidePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -56,9 +58,10 @@ fun AiraChatHistory(
             modifier = Modifier.fillMaxSize(),
             reverseLayout = true,
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 100.dp,
+                start = readableSidePadding(),
+                end = readableSidePadding(),
+                // The header's height
+                top = if (isCompactHeight()) 68.dp else 100.dp,
                 bottom = bottomPadding
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)

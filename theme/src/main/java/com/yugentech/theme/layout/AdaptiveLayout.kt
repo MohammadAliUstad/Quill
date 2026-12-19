@@ -62,7 +62,8 @@ val DialogMaxWidth: Dp = 460.dp
 
 /** A dialog's width: [fraction] of the window, up to [DialogMaxWidth]. */
 fun Modifier.dialogWidth(fraction: Float = 0.86f): Modifier =
-    fillMaxWidth(fraction).widthIn(max = DialogMaxWidth)
+    // The cap goes first: once fillMaxWidth has set a width, a later one can't shrink it
+    widthIn(max = DialogMaxWidth / fraction).fillMaxWidth(fraction)
 
 /** Everything to keep clear of but the keyboard: the system bars and the camera cutout. */
 @Composable
@@ -118,6 +119,13 @@ fun PaddingValues.expandedBy(
         top = calculateTopPadding() + top,
         bottom = calculateBottomPadding() + bottom
     )
+}
+
+/** Just the start and end of this padding. */
+@Composable
+fun PaddingValues.sides(): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(start = calculateStartPadding(direction), end = calculateEndPadding(direction))
 }
 
 /** Centres [content], and lets it scroll when the window is too short for it. */

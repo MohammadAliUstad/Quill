@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.tabs.libraryScreen.allBooks.parent
 
+import com.yugentech.theme.layout.safeSidePadding
+import com.yugentech.theme.layout.topBarInsets
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.background
@@ -90,6 +92,7 @@ fun AllBooksScreen(
                             )
                         }
                     },
+                    windowInsets = topBarInsets(),
                     scrollBehavior = scrollBehavior,
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -99,12 +102,13 @@ fun AllBooksScreen(
             }
         }
     ) { innerPadding ->
+        val sidePadding = safeSidePadding()
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 115.dp),
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding() + 8.dp,
-                start = 16.dp,
-                end = 16.dp,
+                start = sidePadding,
+                end = sidePadding,
                 bottom = innerPadding.calculateBottomPadding() + 8.dp
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.access.onboarding.components
 
+import com.yugentech.theme.layout.isCompactHeight
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -99,79 +100,83 @@ internal fun FirstLineScene(active: Boolean) {
         }
     }
 
-    SceneColumn {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .graphicsLayer {
-                    val t = pageIn.value
-                    alpha = t.coerceIn(0f, 1f)
-                    translationY = (1f - t) * 40.dp.toPx()
-                }
-        ) {
-            // The blank page beneath: tucked a little lower and smaller, rising to take the top
-            // page's place as it lifts away
-            PaperPage(
-                modifier = Modifier.graphicsLayer {
-                    val p = lift.value
-                    val settle = 1f - underIn.value
-                    val scale = UNDER_SCALE + (1f - UNDER_SCALE) * p - 0.03f * settle
-                    scaleX = scale
-                    scaleY = scale
-                    translationY = ((1f - p) + settle) * UNDER_DROP.toPx()
-                    alpha = (UNDER_ALPHA + (1f - UNDER_ALPHA) * p) * underIn.value
-                }
-            ) {}
-
-            // The page with the line on it. Tapped, it lifts off to the left with a slight tilt
-            // and fades; once it's gone the next opening is written onto the risen page.
-            PaperPage(
+    SceneColumn(
+        gap = 44.dp,
+        visual = {
+            Box(
                 modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (isCompactHeight()) 180.dp else 220.dp)
                     .graphicsLayer {
-                        val p = lift.value
-                        translationX = -p * size.width * 0.45f
-                        translationY = -p * 28.dp.toPx()
-                        rotationZ = -p * 7f
-                        val scale = 1f + 0.03f * p
-                        scaleX = scale
-                        scaleY = scale
-                        alpha = 1f - p
-                    }
-                    // No ripple: the page that lifts away snaps back as the next one, and a
-                    // ripple still fading on it would flash across the fresh page.
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) {
-                        // Not until the page beneath is in place, so every lift starts from the same stack
-                        if (lift.isRunning || underIn.value < 1f) return@clickable
-                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        scope.launch {
-                            lift.animateTo(1f, tween(460, easing = FastOutSlowInEasing))
-                            // The risen page now looks exactly like the top one at rest, blank:
-                            // swap them back in the same frame and start writing the next line.
-                            index = (index + 1) % Openings.size
-                            // The next page beneath starts out of sight, then eases up into place
-                            underIn.snapTo(0f)
-                            lift.snapTo(0f)
-                            underIn.animateTo(1f, tween(UNDER_SETTLE_MS, easing = FastOutSlowInEasing))
-                        }
+                        val t = pageIn.value
+                        alpha = t.coerceIn(0f, 1f)
+                        translationY = (1f - t) * 40.dp.toPx()
                     }
             ) {
-                WrittenLine(opening = Openings[index], active = active, key = index)
+                // The blank page beneath: tucked a little lower and smaller, rising to take the top
+                // page's place as it lifts away
+                PaperPage(
+                    modifier = Modifier.graphicsLayer {
+                        val p = lift.value
+                        val settle = 1f - underIn.value
+                        val scale = UNDER_SCALE + (1f - UNDER_SCALE) * p - 0.03f * settle
+                        scaleX = scale
+                        scaleY = scale
+                        translationY = ((1f - p) + settle) * UNDER_DROP.toPx()
+                        alpha = (UNDER_ALPHA + (1f - UNDER_ALPHA) * p) * underIn.value
+                    }
+                ) {}
+
+                // The page with the line on it. Tapped, it lifts off to the left with a slight tilt
+                // and fades; once it's gone the next opening is written onto the risen page.
+                PaperPage(
+                    modifier = Modifier
+                        .graphicsLayer {
+                            val p = lift.value
+                            translationX = -p * size.width * 0.45f
+                            translationY = -p * 28.dp.toPx()
+                            rotationZ = -p * 7f
+                            val scale = 1f + 0.03f * p
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = 1f - p
+                        }
+                        // No ripple: the page that lifts away snaps back as the next one, and a
+                        // ripple still fading on it would flash across the fresh page.
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            // Not until the page beneath is in place, so every lift starts from the same stack
+                            if (lift.isRunning || underIn.value < 1f) return@clickable
+                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            scope.launch {
+                                lift.animateTo(1f, tween(460, easing = FastOutSlowInEasing))
+                                // The risen page now looks exactly like the top one at rest, blank:
+                                // swap them back in the same frame and start writing the next line.
+                                index = (index + 1) % Openings.size
+                                // The next page beneath starts out of sight, then eases up into place
+                                underIn.snapTo(0f)
+                                lift.snapTo(0f)
+                                underIn.animateTo(1f, tween(UNDER_SETTLE_MS, easing = FastOutSlowInEasing))
+                            }
+                        }
+                ) {
+                    WrittenLine(opening = Openings[index], active = active, key = index)
+                }
             }
+            Spacer(Modifier.height(if (isCompactHeight()) 12.dp else 20.dp))
+            Hint(stringResource(R.string.onboarding_firstline_tap), Icons.Default.TouchApp, Modifier.rise({ hintIn.value }, 12.dp))
+        },
+        text = {
+            SceneText(
+                title = stringResource(R.string.onboarding_firstline_title),
+                body = stringResource(R.string.onboarding_firstline_body),
+                active = active,
+                delayMs = 1400
+            )
         }
-        Spacer(Modifier.height(20.dp))
-        Hint(stringResource(R.string.onboarding_firstline_tap), Icons.Default.TouchApp, Modifier.rise({ hintIn.value }, 12.dp))
-        Spacer(Modifier.height(44.dp))
-        SceneText(
-            title = stringResource(R.string.onboarding_firstline_title),
-            body = stringResource(R.string.onboarding_firstline_body),
-            active = active,
-            delayMs = 1400
-        )
-    }
+    )
 }
 
 /** A sheet of the book: paper-coloured, a faint spine shadow down its left edge, [content] inset. */

@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.access.subscriptions.parent
 
+import com.yugentech.theme.layout.topBarInsets
+import com.yugentech.theme.layout.AdaptiveLargeTopAppBar
 import android.app.Activity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -20,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
@@ -151,6 +152,7 @@ fun SubscriptionsScreen(
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
                     },
+                    windowInsets = topBarInsets(),
                     // A fixed bar on a full screen: no scroll behaviour (the one shared with the
                     // large bar could leave it collapsed and tinted) and no fill of its own, so
                     // the screen's background runs straight up under the status bar
@@ -160,7 +162,7 @@ fun SubscriptionsScreen(
                     )
                 )
             } else {
-                LargeTopAppBar(
+                AdaptiveLargeTopAppBar(
                     title = {
                         Column {
                             Text(text = stringResource(R.string.quill_pro))

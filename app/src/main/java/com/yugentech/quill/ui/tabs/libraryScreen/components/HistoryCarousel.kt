@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.tabs.libraryScreen.components
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.yugentech.quill.ui.common.components.MaintenanceAwareCover
@@ -41,11 +42,18 @@ import com.yugentech.quill.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 
+/** A recent book's height, unless it's asked to match something beside it. */
+val HistoryCardHeight = 130.dp
+
+/** How wide its cover is for its height. */
+private const val COVER_RATIO = 90f / 130f
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryCarousel(
     books: List<LibraryBookView>,
     onBookClick: (LibraryBookView) -> Unit,
+    itemHeight: Dp = HistoryCardHeight,
     onCurrentBookChange: (LibraryBookView) -> Unit = {}
 ) {
     val carouselState = rememberCarouselState { books.size }
@@ -75,10 +83,11 @@ fun HistoryCarousel(
         HistoryCard(
             book = book,
             onClick = { onBookClick(book) },
+            height = itemHeight,
             // An explicit width, or the carousel squeezes the card
             modifier = Modifier
                 .width(280.dp)
-                .height(130.dp)
+                .height(itemHeight)
                 .maskClip(RoundedCornerShape(16.dp))
         )
     }
@@ -88,7 +97,8 @@ fun HistoryCarousel(
 fun HistoryCard(
     book: LibraryBookView,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    height: Dp = HistoryCardHeight
 ) {
     val haptic = LocalHapticFeedback.current
     val currentPage = remember(book.progressPercent, book.totalPages) {
@@ -143,7 +153,7 @@ fun HistoryCard(
                 contentScale = ContentScale.Crop,
                 iconSize = 28.dp,
                 modifier = Modifier
-                    .width(90.dp)
+                    .width(height * COVER_RATIO)
                     .fillMaxHeight()
             )
 
@@ -161,7 +171,8 @@ fun HistoryCard(
                         text = book.title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                        // A taller card has room for a long title
+                        maxLines = if (height > HistoryCardHeight) 3 else 1,
                         overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurface
                     )

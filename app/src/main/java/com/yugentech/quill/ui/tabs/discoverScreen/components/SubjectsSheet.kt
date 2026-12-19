@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.tabs.discoverScreen.components
 
+import com.yugentech.theme.layout.isLandscape
+import com.yugentech.theme.layout.isCompactHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,7 +70,7 @@ fun SubjectsSheet(
     onDismiss: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = isCompactHeight())
     val scope = rememberCoroutineScope()
 
     SheetTheme {
@@ -112,7 +114,7 @@ fun SubjectsSheet(
             }
             Spacer(Modifier.height(16.dp))
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = GridCells.Fixed(if (isLandscape()) 3 else 2),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 // The sheet already keeps clear of the navigation bar

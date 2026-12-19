@@ -1,5 +1,8 @@
 package com.yugentech.quill.reader.ui.components.soundSheet
 
+import com.yugentech.theme.layout.isLandscape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.core.Spring
 import com.yugentech.theme.SheetTheme
 import androidx.compose.animation.core.animateDpAsState
@@ -116,6 +119,7 @@ fun SoundSelectionSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(start = 24.dp, end = 24.dp, bottom = 40.dp)
             ) {
                 Column {
@@ -160,7 +164,7 @@ fun SoundSelectionSheet(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.s)
                 ) {
-                    options.chunked(2).forEach { rowOptions ->
+                    options.chunked(if (isLandscape()) 3 else 2).forEach { rowOptions ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.s)

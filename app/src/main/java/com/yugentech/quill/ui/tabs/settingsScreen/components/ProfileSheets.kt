@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.tabs.settingsScreen.components
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.animateColorAsState
 import com.yugentech.theme.SheetTheme
 import androidx.compose.foundation.background
@@ -92,6 +94,7 @@ fun AvatarPickerSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.s)
             ) {
@@ -187,7 +190,8 @@ fun EditNameSheet(
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 24.dp)
-                    .imePadding(),
+                    .imePadding()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 Text(

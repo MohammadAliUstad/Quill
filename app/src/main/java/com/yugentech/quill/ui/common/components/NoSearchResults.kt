@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.common.components
 
+import com.yugentech.theme.layout.isCompactHeight
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -79,11 +80,13 @@ fun SearchStateLayout(
         translationY = (1f - textIn.value) * 8.dp.toPx()
     }
 
+    // Short windows have less to spare around it, less still with the keyboard up
+    val isCompact = isCompactHeight()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxSize()
-            .padding(32.dp)
+            .padding(horizontal = 32.dp, vertical = if (isCompact) 8.dp else 32.dp)
     ) {
         Spacer(Modifier.weight(0.3f))
         Box(
@@ -99,7 +102,7 @@ fun SearchStateLayout(
         ) {
             icon()
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(if (isCompact) 8.dp else 24.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,

@@ -1,11 +1,17 @@
 package com.yugentech.quill.reader.ui.components.overlay.components
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import com.yugentech.theme.layout.isCompactHeight
+import com.yugentech.theme.layout.readableSidePadding
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +42,7 @@ fun ReaderProgressSheet(
     onSeek: (Float) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+    val isCompact = isCompactHeight()
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -45,16 +52,16 @@ fun ReaderProgressSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp)
-                .padding(top = 20.dp, bottom = 24.dp)
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                .padding(horizontal = readableSidePadding(24.dp))
+                .padding(top = if (isCompact) 12.dp else 20.dp, bottom = if (isCompact) 8.dp else 24.dp)
         ) {
             ChapterProgressHeader(
                 chapterTitle = readerOverlayState.chapterTitle,
                 chapterPagesLeft = readerOverlayState.chapterPagesLeft
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 12.dp))
 
             // Track the last page that triggered a haptic to prevent double-firing
             var lastHapticPage by remember { mutableIntStateOf(currentPage) }

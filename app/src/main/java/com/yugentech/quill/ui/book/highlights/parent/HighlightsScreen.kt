@@ -1,25 +1,25 @@
 package com.yugentech.quill.ui.book.highlights.parent
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import com.yugentech.theme.layout.readableSidePadding
+import com.yugentech.theme.layout.isTwoPane
+import com.yugentech.theme.layout.TwoPaneMaxWidth
+import com.yugentech.theme.layout.AdaptiveLargeTopAppBar
+import com.yugentech.quill.ui.common.components.EmptyState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -36,10 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yugentech.quill.R
 import com.yugentech.quill.database.entity.HighlightEntity
@@ -70,7 +67,7 @@ fun HighlightsScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            AdaptiveLargeTopAppBar(
                 title = {
                     Column {
                         Text(stringResource(R.string.highlights))
@@ -111,45 +108,27 @@ fun HighlightsScreen(
                         .padding(paddingValues),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.offset(y = (-50).dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.empty_notes),
-                            contentDescription = stringResource(R.string.no_highlights_cd),
-                            modifier = Modifier.size(240.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        Text(
-                            text = stringResource(R.string.no_highlights_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = stringResource(R.string.no_highlights_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    EmptyState(
+                        image = R.drawable.empty_notes,
+                        imageDescription = stringResource(R.string.no_highlights_cd),
+                        title = stringResource(R.string.no_highlights_title),
+                        body = stringResource(R.string.no_highlights_body)
+                    )
                 }
             } else {
-                LazyColumn(
+                // Two columns where there's room, each card as tall as what's in it
+                val sidePadding = readableSidePadding(maxContentWidth = TwoPaneMaxWidth)
+                LazyVerticalStaggeredGrid(
+                    columns = StaggeredGridCells.Fixed(if (isTwoPane()) 2 else 1),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
+                        start = sidePadding,
+                        end = sidePadding,
                         top = paddingValues.calculateTopPadding() + 8.dp,
                         bottom = paddingValues.calculateBottomPadding() + 8.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalItemSpacing = 12.dp,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(
                         items = highlights,

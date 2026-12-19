@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.main.components
 
+import com.yugentech.theme.layout.isCompactHeight
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.background
@@ -56,7 +57,7 @@ fun ImportStatusSheet(
     // Every book picked was already there: a gentle note rather than an import report
     val onlyExisting = existingCount == results.size
 
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = isCompactHeight())
     val scope = rememberCoroutineScope()
 
     SheetTheme {
@@ -121,7 +122,9 @@ fun ImportStatusSheet(
                 if (results.size > 1) {
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
                     ) {
                         items(results) { result ->
                             Row(

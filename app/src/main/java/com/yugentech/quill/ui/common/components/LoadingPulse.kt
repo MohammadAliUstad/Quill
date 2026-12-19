@@ -1,5 +1,8 @@
 package com.yugentech.quill.ui.common.components
 
+import com.yugentech.quill.ui.tabs.discoverScreen.components.heroCarouselPages
+import com.yugentech.quill.ui.tabs.discoverScreen.components.heroBooksPerPage
+import com.yugentech.theme.layout.expandedBy
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -28,7 +31,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.lerp
-import com.yugentech.quill.ui.tabs.discoverScreen.components.HERO_CAROUSEL_PAGES
 import com.yugentech.quill.ui.tabs.discoverScreen.components.HeroPageDots
 
 /** One full breath of a placeholder: from its resting tone to its brightest and back. */
@@ -70,9 +72,13 @@ fun Modifier.loadingPulse(): Modifier = composed {
 }
 
 @Composable
-fun HeroCarouselSkeleton(title: String, subtitle: String) {
+fun HeroCarouselSkeleton(
+    title: String,
+    subtitle: String,
+    sidePadding: PaddingValues = PaddingValues(0.dp)
+) {
     // FIX 1: Match the 8.dp bottom padding of the real HeroCarousel
-    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(sidePadding).padding(bottom = 8.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
             Text(
                 text = title,
@@ -90,34 +96,33 @@ fun HeroCarouselSkeleton(title: String, subtitle: String) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .loadingPulse()
-            )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .loadingPulse()
-            )
+            repeat(heroBooksPerPage()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .aspectRatio(2f / 3f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .loadingPulse()
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
         // The real page indicator, not a skeleton of it: the carousel's own dots on its first
         // page, so it already looks loaded and doesn't change when the books arrive
-        HeroPageDots(count = HERO_CAROUSEL_PAGES, selected = 0)
+        HeroPageDots(count = heroCarouselPages(), selected = 0)
     }
 }
 
 @Composable
-fun BookShelfSkeleton(title: String, subtitle: String) {
+fun BookShelfSkeleton(
+    title: String,
+    subtitle: String,
+    sidePadding: PaddingValues = PaddingValues(0.dp)
+) {
     // Match the 8.dp vertical padding of the real BookShelfRow
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.padding(sidePadding).padding(horizontal = 16.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
@@ -130,12 +135,13 @@ fun BookShelfSkeleton(title: String, subtitle: String) {
             )
         }
         Spacer(modifier = Modifier.height(16.dp))
+        val placeholders = if (heroBooksPerPage() > 2) 8 else 4
         LazyRow(
             // FIX 2: Match the 24.dp horizontal padding and 16.dp spacing of the real BookShelfRow
-            contentPadding = PaddingValues(horizontal = 24.dp),
+            contentPadding = sidePadding.expandedBy(start = 24.dp, end = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            items(4) {
+            items(placeholders) {
                 Box(
                     modifier = Modifier
                         // FIX 3: Match the 130.dp width of the real DiscoverBookCard

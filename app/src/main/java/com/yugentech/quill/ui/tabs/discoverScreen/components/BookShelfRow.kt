@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.tabs.discoverScreen.components
 
+import com.yugentech.theme.layout.expandedBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,7 +21,9 @@ fun BookShelfRow(
     books: List<Book>,
     onBookClick: (Book) -> Unit,
     // Opens the whole shelf; null when there's nothing more to it than the row
-    onSeeAllClick: (() -> Unit)? = null
+    onSeeAllClick: (() -> Unit)? = null,
+    // More at the sides, past the row's own margin: the covers scroll out through it
+    sidePadding: PaddingValues = PaddingValues(0.dp)
 ) {
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
         ShelfHeader(
@@ -28,11 +31,11 @@ fun BookShelfRow(
             subtitle = subtitle,
             onSeeAllClick = onSeeAllClick,
             // Less on the right: the See all button carries its own padding
-            modifier = Modifier.padding(start = 16.dp, end = if (onSeeAllClick != null) 4.dp else 16.dp)
+            modifier = Modifier.padding(sidePadding).padding(start = 16.dp, end = if (onSeeAllClick != null) 4.dp else 16.dp)
         )
         Spacer(modifier = Modifier.height(16.dp))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 24.dp),
+            contentPadding = sidePadding.expandedBy(start = 24.dp, end = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(

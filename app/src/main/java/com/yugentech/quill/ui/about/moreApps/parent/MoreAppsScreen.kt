@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.about.moreApps.parent
 
+import com.yugentech.theme.layout.topBarInsets
+import com.yugentech.theme.layout.readableSidePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -68,14 +70,19 @@ fun MoreAppsScreen(
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
                     navigationIconContentColor = MaterialTheme.colorScheme.onSurface
                 ),
+                windowInsets = topBarInsets(),
                 scrollBehavior = scrollBehavior
             )
         },
         containerColor = MaterialTheme.colorScheme.surface
     ) { innerPadding ->
+        // The sections bring their own 20dp at the sides; this is what's needed on top of it
+        val extraSidePadding = readableSidePadding(minPadding = 20.dp) - 20.dp
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
+                start = extraSidePadding,
+                end = extraSidePadding,
                 top = innerPadding.calculateTopPadding() + 8.dp,
                 bottom = innerPadding.calculateBottomPadding() + 8.dp
             ),

@@ -1,18 +1,27 @@
 package com.yugentech.quill.ui.tabs.libraryScreen.parent
 
+import com.yugentech.quill.ui.tabs.libraryScreen.components.LastReadCardHeight
+import com.yugentech.quill.ui.tabs.libraryScreen.components.HistoryCardHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.Row
+import com.yugentech.theme.layout.withinWindowHeight
+import com.yugentech.theme.layout.topBarInsets
+import com.yugentech.theme.layout.sides
+import com.yugentech.theme.layout.isLandscape
+import com.yugentech.theme.layout.ReadableContentWidth
+import com.yugentech.quill.ui.common.components.EmptyState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -39,9 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yugentech.quill.R
 import com.yugentech.quill.database.mapper.toBook
@@ -185,6 +192,9 @@ fun LibraryScreen(
                             fontWeight = FontWeight.Bold
                         )
                     },
+                    // The scrim behind it spans the window; the title keeps clear of the side dock
+                    modifier = Modifier.padding(contentPadding.sides()),
+                    windowInsets = topBarInsets().only(WindowInsetsSides.Top),
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                         scrolledContainerColor = Color.Transparent,
@@ -226,39 +236,24 @@ fun LibraryScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(contentPadding.sides())
                         .padding(
                             top = innerPadding.calculateTopPadding(),
                             bottom = contentPadding.calculateBottomPadding() + 16.dp
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
+                    EmptyState(
+                        image = R.drawable.empty_library,
+                        imageDescription = stringResource(R.string.library_empty_cd),
+                        title = stringResource(R.string.library_empty_title),
+                        body = stringResource(R.string.library_empty_body),
                         modifier = riseIn,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.empty_library),
-                            contentDescription = stringResource(R.string.library_empty_cd),
-                            modifier = Modifier.size(240.dp)
-                        )
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Text(
-                            text = stringResource(R.string.library_empty_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.library_empty_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                        lift = 0.dp
+                    )
                 }
             } else {
-                val headerHeight = 550.dp
+                val headerHeight = withinWindowHeight(550.dp)
 
                 var currentBackgroundIndex by remember { mutableIntStateOf(0) }
                 LaunchedEffect(allHistoryBooks) {
@@ -287,6 +282,7 @@ fun LibraryScreen(
                         }
                     }
 
+                    val sides = contentPadding.sides()
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -298,24 +294,30 @@ fun LibraryScreen(
                             ),
                         verticalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
-                        if (lastReadBook != null) {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                Text(
-                                    text = stringResource(R.string.continue_reading),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(bottom = 12.dp)
-                                )
-                                LastReadBookCard(
-                                    book = lastReadBook!!,
-                                    onCardClick = { onResumeClick(lastReadBook!!.toBook()) },
-                                    onCoverClick = { onLibraryBookClick(it.toBook()) }
-                                )
+                        // On its side the window is wide and short, so the two share a row
+                        // there, the recent books as tall as the card beside them
+                        val isSideBySide = isLandscape() && lastReadBook != null && historyBooks.isNotEmpty()
+
+                        val continueReading: @Composable (Modifier) -> Unit = { sectionModifier ->
+                            lastReadBook?.let { lastRead ->
+                                Column(modifier = sectionModifier.padding(horizontal = 16.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.continue_reading),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(bottom = 12.dp)
+                                    )
+                                    LastReadBookCard(
+                                        book = lastRead,
+                                        onCardClick = { onResumeClick(lastRead.toBook()) },
+                                        onCoverClick = { onLibraryBookClick(it.toBook()) }
+                                    )
+                                }
                             }
                         }
 
-                        if (historyBooks.isNotEmpty()) {
-                            Column {
+                        val recentlyRead: @Composable (Modifier) -> Unit = { sectionModifier ->
+                            Column(modifier = sectionModifier) {
                                 Text(
                                     text = stringResource(R.string.recently_read),
                                     style = MaterialTheme.typography.titleLarge,
@@ -326,9 +328,22 @@ fun LibraryScreen(
                                 )
                                 HistoryCarousel(
                                     books = historyBooks,
-                                    onBookClick = { onLibraryBookClick(it.toBook()) }
+                                    onBookClick = { onLibraryBookClick(it.toBook()) },
+                                    itemHeight = if (isSideBySide) LastReadCardHeight else HistoryCardHeight
                                 )
                             }
+                        }
+
+                        if (isSideBySide) {
+                            Row(modifier = Modifier.padding(sides)) {
+                                continueReading(Modifier.weight(1f))
+                                recentlyRead(Modifier.weight(1f))
+                            }
+                        } else {
+                            if (lastReadBook != null) {
+                                continueReading(Modifier.padding(sides).widthIn(max = ReadableContentWidth))
+                            }
+                            if (historyBooks.isNotEmpty()) recentlyRead(Modifier.padding(sides))
                         }
 
                         userCategories.forEach { category ->
@@ -342,7 +357,8 @@ fun LibraryScreen(
                                     title = shelfTitle(category.name),
                                     books = categoryBooks,
                                     onBookClick = { onLibraryBookClick(it.toBook()) },
-                                    onSeeAllClick = { onSeeAllClick(category.name) }
+                                    onSeeAllClick = { onSeeAllClick(category.name) },
+                                    sidePadding = sides
                                 )
                             }
                         }
@@ -352,7 +368,8 @@ fun LibraryScreen(
                                 title = stringResource(R.string.shelf_favorites),
                                 books = favoriteBooks,
                                 onBookClick = { onLibraryBookClick(it.toBook()) },
-                                onSeeAllClick = { onSeeAllClick("Favorites") }
+                                onSeeAllClick = { onSeeAllClick("Favorites") },
+                                sidePadding = sides
                             )
                         }
 
@@ -361,7 +378,8 @@ fun LibraryScreen(
                                 title = stringResource(R.string.shelf_my_shelf),
                                 books = bookShelf,
                                 onBookClick = { onLibraryBookClick(it.toBook()) },
-                                onSeeAllClick = { onSeeAllClick("My Shelf") }
+                                onSeeAllClick = { onSeeAllClick("My Shelf") },
+                                sidePadding = sides
                             )
                         }
                     }

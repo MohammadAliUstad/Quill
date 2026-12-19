@@ -1,5 +1,14 @@
 package com.yugentech.quill.ui.info.insights.parent
 
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import com.yugentech.theme.layout.isTwoPane
+import com.yugentech.theme.layout.TwoPaneMaxWidth
+import com.yugentech.theme.layout.ReadableContentWidth
+import com.yugentech.theme.layout.readableSidePadding
+import com.yugentech.theme.layout.AdaptiveLargeTopAppBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,15 +16,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,7 +32,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -37,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yugentech.quill.R
@@ -75,7 +79,6 @@ fun InsightsScreen(
 ) {
     val haptic = LocalHapticFeedback.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val layoutDirection = LocalLayoutDirection.current
     val report = uiState.report
     val hasReading = report.sessionCount > 0
 
@@ -83,7 +86,7 @@ fun InsightsScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            LargeTopAppBar(
+            AdaptiveLargeTopAppBar(
                 title = {
                     Column {
                         Text(stringResource(R.string.profile_insights))
@@ -117,16 +120,7 @@ fun InsightsScreen(
                 return@Box
             }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    top = MaterialTheme.spacing.s,
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp,
-                    start = MaterialTheme.spacing.m + paddingValues.calculateStartPadding(layoutDirection),
-                    end = MaterialTheme.spacing.m + paddingValues.calculateEndPadding(layoutDirection)
-                ),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.s)
-            ) {
+            val blocks = buildList<InsightBlock> {
                 item(key = "week") { WeekHeroCard(report) }
                 item(key = "glance") { GlanceRow(report) }
 
@@ -207,12 +201,52 @@ fun InsightsScreen(
                     ) { AiraCard(report.aira) }
                 }
             }
+
+            // One column on an upright phone; two where there's room, each card going under the
+            // shorter one
+            val isTwoPane = isTwoPane()
+            val sidePadding = readableSidePadding(
+                minPadding = MaterialTheme.spacing.m,
+                maxContentWidth = if (isTwoPane) TwoPaneMaxWidth else ReadableContentWidth
+            )
+            val contentPadding = PaddingValues(
+                top = MaterialTheme.spacing.s,
+                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp,
+                start = sidePadding,
+                end = sidePadding
+            )
+            if (isTwoPane) {
+                LazyVerticalStaggeredGrid(
+                    columns = StaggeredGridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = contentPadding,
+                    verticalItemSpacing = MaterialTheme.spacing.s,
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.s)
+                ) {
+                    items(blocks, key = { it.key }) { block -> block.content() }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = contentPadding,
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.s)
+                ) {
+                    items(blocks, key = { it.key }) { block -> block.content() }
+                }
+            }
         }
     }
 }
 
+/** One card of the screen, laid out in one column or two. */
+private class InsightBlock(val key: String, val content: @Composable () -> Unit)
+
+private fun MutableList<InsightBlock>.item(key: String, content: @Composable () -> Unit) {
+    add(InsightBlock(key, content))
+}
+
 /** A titled section on its own card. */
-private fun LazyListScope.section(
+private fun MutableList<InsightBlock>.section(
     key: String,
     title: @Composable () -> String,
     subtitle: @Composable () -> String,

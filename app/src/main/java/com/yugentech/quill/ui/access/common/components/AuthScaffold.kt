@@ -1,5 +1,11 @@
 package com.yugentech.quill.ui.access.common.components
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.Row
+import com.yugentech.theme.layout.TwoPaneMaxWidth
+import com.yugentech.theme.layout.isLandscape
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -90,6 +96,10 @@ private fun AuthFrame(
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val rise = with(LocalDensity.current) { 24.dp.toPx() }
+    // The form is moved, not rebuilt, between the upright and sideways layouts, so turning the
+    // phone doesn't clear what's been typed
+    val currentContent by rememberUpdatedState(content)
+    val form = remember { movableContentOf<ColumnScope> { scope -> currentContent(scope) } }
 
     // Transparent: the aura behind is drawn once by the nav host, so only this content moves
     // when switching between sign-in and sign-up.
@@ -104,15 +114,7 @@ private fun AuthFrame(
                     .windowInsetsPadding(WindowInsets.safeDrawing)
             ) {
                 val screenHeight = maxHeight
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .heightIn(min = screenHeight)
-                        .padding(horizontal = MaterialTheme.spacing.l, vertical = MaterialTheme.spacing.l),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
+                val headerBlock: @Composable () -> Unit = {
                     Box(
                         modifier = Modifier
                             .padding(vertical = MaterialTheme.spacing.s)
@@ -150,9 +152,8 @@ private fun AuthFrame(
                                 .riseIn(shown, order = 2, rise = rise)
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(MaterialTheme.spacing.xl))
-
+                }
+                val formCard: @Composable () -> Unit = {
                     // The form on a floating card in the app's own colours
                     OnPaper {
                         Surface(
@@ -186,9 +187,52 @@ private fun AuthFrame(
                                         .padding(start = MaterialTheme.spacing.xs)
                                 )
                                 Spacer(modifier = Modifier.height(MaterialTheme.spacing.m))
-                                content()
+                                form(this)
                             }
                         }
+                    }
+                }
+
+                if (isLandscape()) {
+                    // Sideways there's too little height to stack them: the greeting holds the
+                    // left half, and the form scrolls on its own down the right (with the
+                    // keyboard up, it's all that's left to scroll)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = MaterialTheme.spacing.l)
+                            // Kept together in the middle of a wide tablet
+                            .wrapContentWidth()
+                            .widthIn(max = TwoPaneMaxWidth),
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xl)
+                    ) {
+                        listOf(headerBlock, formCard).forEach { half ->
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .verticalScroll(rememberScrollState())
+                                    .heightIn(min = screenHeight)
+                                    .padding(vertical = MaterialTheme.spacing.m),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                half()
+                            }
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .heightIn(min = screenHeight)
+                            .padding(horizontal = MaterialTheme.spacing.l, vertical = MaterialTheme.spacing.l),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        headerBlock()
+                        Spacer(modifier = Modifier.height(MaterialTheme.spacing.xl))
+                        formCard()
                     }
                 }
             }

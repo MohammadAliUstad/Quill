@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.access.onboarding.components
 
+import com.yugentech.theme.layout.isCompactHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,7 +25,7 @@ fun BackAction(onClick: () -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
     Box(
         modifier = Modifier
-            .size(58.dp)
+            .size(if (isCompactHeight()) 52.dp else 58.dp)
             .clip(CircleShape)
             .background(primary.copy(alpha = 0.12f))
             .border(1.dp, primary.copy(alpha = 0.3f), CircleShape)

@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.config.language.parent
 
+import com.yugentech.theme.layout.readableSidePadding
+import com.yugentech.theme.layout.AdaptiveLargeTopAppBar
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -8,8 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -39,7 +38,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yugentech.quill.R
@@ -61,7 +59,6 @@ fun LanguageScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val layoutDirection = LocalLayoutDirection.current
     var selected by remember { mutableStateOf(AppLocale.current(context)) }
     val systemLanguageName = remember {
         val locale = AppLocale.systemLocale(context)
@@ -78,7 +75,7 @@ fun LanguageScreen(onNavigateBack: () -> Unit) {
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            AdaptiveLargeTopAppBar(
                 title = {
                     Column {
                         Text(stringResource(R.string.language_title))
@@ -117,8 +114,8 @@ fun LanguageScreen(onNavigateBack: () -> Unit) {
             contentPadding = PaddingValues(
                 // Ends at the navigation bar and no further
                 bottom = navBarPadding.calculateBottomPadding(),
-                start = MaterialTheme.spacing.m + scaffoldPadding.calculateStartPadding(layoutDirection),
-                end = MaterialTheme.spacing.m + scaffoldPadding.calculateEndPadding(layoutDirection)
+                start = readableSidePadding(MaterialTheme.spacing.m),
+                end = readableSidePadding(MaterialTheme.spacing.m)
             ),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {

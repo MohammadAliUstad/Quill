@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.about.about.components
 
+import com.yugentech.theme.layout.dialogWidth
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +65,7 @@ fun DonationDialog(
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant
             ),
             modifier = Modifier
-                .fillMaxWidth(0.84f)
+                .dialogWidth(0.84f)
                 .wrapContentHeight()
         ) {
             Column(

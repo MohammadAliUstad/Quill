@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.about.about.parent
 
+import com.yugentech.theme.layout.readableSidePadding
+import com.yugentech.theme.layout.AdaptiveLargeTopAppBar
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.app.Activity
@@ -22,7 +24,6 @@ import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -107,7 +108,7 @@ fun AboutScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            AdaptiveLargeTopAppBar(
                 title = {
                     Column {
                         Text(stringResource(R.string.more_section_about))
@@ -148,8 +149,8 @@ fun AboutScreen(
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xxs),
                 contentPadding = PaddingValues(
                     bottom = innerpadding.calculateBottomPadding() + 8.dp,
-                    start = 16.dp,
-                    end = 16.dp
+                    start = readableSidePadding(),
+                    end = readableSidePadding()
                 )
             ) {
                 item {

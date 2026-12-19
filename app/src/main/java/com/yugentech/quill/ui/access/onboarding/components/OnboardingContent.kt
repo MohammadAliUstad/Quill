@@ -1,5 +1,11 @@
 package com.yugentech.quill.ui.access.onboarding.components
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
+import com.yugentech.theme.layout.isCompactHeight
+import com.yugentech.theme.layout.isLandscape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -25,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -68,17 +73,22 @@ fun OnboardingContent(onFinish: () -> Unit, finishLabel: String) {
         scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
     }
 
+    // On its side the scenes need all the height they can get, and the button doesn't need all
+    // the width
+    val isLandscape = isLandscape()
+    val isCompact = isCompactHeight()
+
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .systemBarsPadding()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
             // Story bars and Skip
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 24.dp, end = 8.dp, top = 12.dp),
+                    .padding(start = 24.dp, end = 8.dp, top = if (isCompact) 4.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 StoryBars(pager = pager, count = scenes.size, modifier = Modifier.weight(1f))
@@ -127,7 +137,10 @@ fun OnboardingContent(onFinish: () -> Unit, finishLabel: String) {
 
             // Back (from the second scene) + the main button
             Row(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                modifier = Modifier
+                    .align(if (isLandscape) Alignment.End else Alignment.CenterHorizontally)
+                    .widthIn(max = if (isLandscape) 420.dp else 528.dp)
+                    .padding(horizontal = 24.dp, vertical = if (isCompact) 8.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AnimatedVisibility(
@@ -162,7 +175,7 @@ fun OnboardingContent(onFinish: () -> Unit, finishLabel: String) {
                     shape = CircleShape,
                     modifier = Modifier
                         .weight(1f)
-                        .height(58.dp)
+                        .height(if (isCompact) 52.dp else 58.dp)
                 ) {
                     // Only the label swaps; the arrow stays put beside it and glides to its new
                     // place as the label's width eases to the new text's

@@ -1,5 +1,8 @@
 package com.yugentech.quill.ui.access.onboarding.components
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import com.yugentech.theme.layout.isCompactHeight
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -66,6 +69,9 @@ private val Shelf = listOf(
     ShelfBook("The Odyssey", "Homer", 48.dp, 190.dp)
 )
 
+/** How large the shelf is drawn on a phone on its side. */
+private const val COMPACT_SHELF_SCALE = 0.75f
+
 /**
  * A shelf of classics: the books slide in one by one and land upright, spines out. Tap one and it
  * lifts off the shelf, with its title and author under the shelf.
@@ -85,80 +91,89 @@ internal fun LibraryScene(active: Boolean) {
         colors.surface to colors.onSurface
     )
 
-    SceneColumn {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.Bottom,
-                modifier = Modifier.height(216.dp)
-            ) {
-                Shelf.forEachIndexed { i, book ->
-                    val (cover, ink) = covers[i % covers.size]
-                    BookSpine(
-                        book = book,
-                        cover = cover,
-                        ink = ink,
-                        lifted = picked == i,
-                        entrance = rememberEntrance(active, 350 + i * 130),
-                        onTap = {
-                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            picked = if (picked == i) null else i
-                        }
-                    )
-                }
-            }
-            // The shelf they stand on
-            Box(
-                modifier = Modifier
-                    .width(320.dp)
-                    .height(8.dp)
-                    .graphicsLayer {
-                        scaleX = shelfIn.value.coerceIn(0f, 1f)
-                        alpha = shelfIn.value.coerceIn(0f, 1f)
-                    }
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(colors.onBackground.copy(alpha = 0.45f))
-            )
-            Spacer(Modifier.height(14.dp))
-            Box(modifier = Modifier.height(44.dp), contentAlignment = Alignment.Center) {
-                AnimatedContent(
-                    targetState = picked,
-                    transitionSpec = { fadeIn(tween(220)).togetherWith(fadeOut(tween(120))) },
-                    label = "pickedBook"
-                ) { index ->
-                    if (index == null) {
-                        Text(
-                            text = stringResource(R.string.onboarding_library_tap),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.onBackground.copy(alpha = 0.8f)
+    // Smaller books on a phone on its side, so the shelf and the line under it both fit
+    val scale = if (isCompactHeight()) COMPACT_SHELF_SCALE else 1f
+
+    SceneColumn(
+        gap = 28.dp,
+        visual = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    modifier = Modifier.height(216.dp * scale)
+                ) {
+                    Shelf.forEachIndexed { i, book ->
+                        val (cover, ink) = covers[i % covers.size]
+                        BookSpine(
+                            book = book,
+                            scale = scale,
+                            cover = cover,
+                            ink = ink,
+                            lifted = picked == i,
+                            entrance = rememberEntrance(active, 350 + i * 130),
+                            onTap = {
+                                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                picked = if (picked == i) null else i
+                            }
                         )
-                    } else {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(Shelf[index].title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Text(Shelf[index].author, style = MaterialTheme.typography.labelMedium, color = colors.onBackground.copy(alpha = 0.75f))
+                    }
+                }
+                // The shelf they stand on
+                Box(
+                    modifier = Modifier
+                        .widthIn(max = 320.dp)
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .graphicsLayer {
+                            scaleX = shelfIn.value.coerceIn(0f, 1f)
+                            alpha = shelfIn.value.coerceIn(0f, 1f)
+                        }
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(colors.onBackground.copy(alpha = 0.45f))
+                )
+                Spacer(Modifier.height(14.dp * scale))
+                Box(modifier = Modifier.height(44.dp), contentAlignment = Alignment.Center) {
+                    AnimatedContent(
+                        targetState = picked,
+                        transitionSpec = { fadeIn(tween(220)).togetherWith(fadeOut(tween(120))) },
+                        label = "pickedBook"
+                    ) { index ->
+                        if (index == null) {
+                            Text(
+                                text = stringResource(R.string.onboarding_library_tap),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.onBackground.copy(alpha = 0.8f)
+                            )
+                        } else {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(Shelf[index].title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(Shelf[index].author, style = MaterialTheme.typography.labelMedium, color = colors.onBackground.copy(alpha = 0.75f))
+                            }
                         }
                     }
                 }
             }
+        },
+        text = {
+            SceneText(
+                title = stringResource(R.string.onboarding_library_title),
+                body = stringResource(R.string.onboarding_library_body),
+                active = active,
+                delayMs = 1100
+            )
         }
-        Spacer(Modifier.height(28.dp))
-        SceneText(
-            title = stringResource(R.string.onboarding_library_title),
-            body = stringResource(R.string.onboarding_library_body),
-            active = active,
-            delayMs = 1100
-        )
-    }
+    )
 }
 
 @Composable
-private fun BookSpine(book: ShelfBook, cover: Color, ink: Color, lifted: Boolean, entrance: Animatable<Float, *>, onTap: () -> Unit) {
+private fun BookSpine(book: ShelfBook, scale: Float, cover: Color, ink: Color, lifted: Boolean, entrance: Animatable<Float, *>, onTap: () -> Unit) {
     val measurer = rememberTextMeasurer()
     val lift by animateFloatAsState(if (lifted) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow), label = "bookLift")
-    val titleStyle = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+    val titleStyle = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 13.sp * scale)
     Box(
         modifier = Modifier
-            .size(width = book.width, height = book.height)
+            .size(width = book.width * scale, height = book.height * scale)
             .graphicsLayer {
                 val t = entrance.value
                 alpha = t.coerceIn(0f, 1f)

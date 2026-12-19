@@ -1,5 +1,10 @@
 package com.yugentech.quill.reader.ui.components.aira
 
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.widthIn
+import com.yugentech.theme.layout.ReadableContentWidth
+import com.yugentech.theme.layout.systemSidePadding
 import com.yugentech.theme.SheetTheme
 import kotlin.math.roundToInt
 import androidx.compose.ui.layout.layout
@@ -257,8 +262,10 @@ fun AiraPeekBar(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = systemSidePadding())
                         .padding(bottom = liftDp),
-                    verticalArrangement = Arrangement.Bottom
+                    verticalArrangement = Arrangement.Bottom,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     val sheetColor = MaterialTheme.colorScheme.surfaceContainerLow
 
@@ -285,6 +292,8 @@ fun AiraPeekBar(
                         // No tonal tint: under AMOLED it would lift the black sheet to a grey
                         tonalElevation = 0.dp,
                         modifier = Modifier
+                            // As wide as the reader's other sheets grow, in the middle
+                            .widthIn(max = ReadableContentWidth)
                             .fillMaxWidth()
                             .then(sheetHeightModifier)
                             .onSizeChanged { measuredHeightPx = it.height.toFloat() }
@@ -527,7 +536,7 @@ fun AiraPeekBar(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .windowInsetsPadding(WindowInsets.navigationBars)
+                                            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                                             .padding(bottom = INPUT_BOTTOM_GAP)
                                     ) {
                                         InputBar(

@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.access.onboarding.components
 
+import com.yugentech.theme.layout.isCompactHeight
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -76,58 +77,63 @@ internal fun HabitScene(active: Boolean) {
         }
     }
 
-    SceneColumn {
-        SceneText(
-            title = stringResource(R.string.onboarding_habit_title),
-            body = stringResource(R.string.onboarding_habit_body),
-            active = active,
-            delayMs = 100
-        )
-        Spacer(Modifier.height(32.dp))
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = colors.surfaceContainer,
-            modifier = Modifier
-                .fillMaxWidth()
-                .rise({ cardIn.value }, 28.dp)
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    repeat(HEAT_WEEKS) { week ->
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            repeat(7) { day ->
-                                val amount = days[week * 7 + day]
-                                // Each week's column lights up as the fill sweeps past it
-                                val lit = (fill.value - week).coerceIn(0f, 1f)
-                                Box(
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(colors.onSurfaceVariant.copy(alpha = 0.10f))
-                                        .graphicsLayer { alpha = lit }
-                                        .background(colors.primary.copy(alpha = amount))
-                                )
+    SceneColumn(
+        gap = 32.dp,
+        textFirst = true,
+        visual = {
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = colors.surfaceContainer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .rise({ cardIn.value }, 28.dp)
+            ) {
+                Column(modifier = Modifier.padding(if (isCompactHeight()) 14.dp else 20.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        repeat(HEAT_WEEKS) { week ->
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                repeat(7) { day ->
+                                    val amount = days[week * 7 + day]
+                                    // Each week's column lights up as the fill sweeps past it
+                                    val lit = (fill.value - week).coerceIn(0f, 1f)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(colors.onSurfaceVariant.copy(alpha = 0.10f))
+                                            .graphicsLayer { alpha = lit }
+                                            .background(colors.primary.copy(alpha = amount))
+                                    )
+                                }
                             }
                         }
                     }
-                }
-                Spacer(Modifier.height(18.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = "$streak",
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Black,
-                        color = colors.primary
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.onboarding_day_streak),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 6.dp)
-                    )
+                    Spacer(Modifier.height(if (isCompactHeight()) 8.dp else 18.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = "$streak",
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Black,
+                            color = colors.primary
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.onboarding_day_streak),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        )
+                    }
                 }
             }
+        },
+        text = {
+            SceneText(
+                title = stringResource(R.string.onboarding_habit_title),
+                body = stringResource(R.string.onboarding_habit_body),
+                active = active,
+                delayMs = 100
+            )
         }
-    }
+    )
 }

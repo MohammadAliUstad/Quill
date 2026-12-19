@@ -1,5 +1,14 @@
 package com.yugentech.quill.ui.book.airaChat.components
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import com.yugentech.theme.layout.TwoPaneMaxWidth
+import com.yugentech.theme.layout.ReadableContentWidth
+import com.yugentech.theme.layout.isCompactHeight
+import com.yugentech.theme.layout.isLandscape
+import com.yugentech.theme.layout.readableSidePadding
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.AnimatedContent
@@ -67,13 +76,15 @@ fun AiraEmptyState(
     onToggleSpoilerLock: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    val isLandscape = isLandscape()
+    val isCompact = isCompactHeight()
+    val sidePadding = readableSidePadding(
+        maxContentWidth = if (isLandscape) TwoPaneMaxWidth else ReadableContentWidth
+    )
+    val circleSize = if (isCompact) 104.dp else 160.dp
+    val imageScale = circleSize / 160.dp
+
+    val portrait: @Composable () -> Unit = {
         // While Aira reads the book: how far she's got, a few dp above her circle. The line keeps
         // its space when hidden, so the circle doesn't jump when indexing finishes.
         val animatedProgress by animateFloatAsState(
@@ -96,13 +107,13 @@ fun AiraEmptyState(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // The wave runs from one edge of the screen to the other (past this column's 16dp padding),
-        // through the middle of the circle and behind it.
+        // The wave runs from one edge of the screen to the other (past this column's side padding),
+        // through the middle of the circle and behind it. On its side, across its own half.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .layout { measurable, constraints ->
-                    val bleed = (16.dp * 2).roundToPx()
+                    val bleed = if (isLandscape) 0 else (sidePadding * 2).roundToPx()
                     val fullWidth = constraints.maxWidth + bleed
                     val placeable = measurable.measure(
                         constraints.copy(minWidth = fullWidth, maxWidth = fullWidth)
@@ -141,7 +152,7 @@ fun AiraEmptyState(
 
             Box(
                 modifier = Modifier
-                    .size(160.dp)
+                    .size(circleSize)
                     .border(
                         width = 1.dp,
                         color = MaterialTheme.colorScheme.primary,
@@ -160,24 +171,24 @@ fun AiraEmptyState(
                     ),
                     contentDescription = "Aira",
                     modifier = Modifier
-                        .requiredSize(180.dp)
-                        .offset(x = (-2).dp, y = 16.dp)
+                        .requiredSize(180.dp * imageScale)
+                        .offset(x = (-2).dp * imageScale, y = 16.dp * imageScale)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 16.dp))
 
         Text(
             text = "Aira",
             fontFamily = WindSongFont,
-            fontSize = 56.sp,
+            fontSize = if (isCompact) 40.sp else 56.sp,
             fontWeight = FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurface
         )
+    }
 
-        Spacer(modifier = Modifier.height(24.dp))
-
+    val words: @Composable () -> Unit = {
         Text(
             text = stringResource(R.string.aira_tagline),
             style = MaterialTheme.typography.titleMedium,
@@ -283,6 +294,44 @@ fun AiraEmptyState(
                     }
                 }
             }
+        }
+    }
+
+    if (isLandscape) {
+        // Too little height to stack them: Aira on the left, what she has to say on the right
+        Row(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(horizontal = sidePadding),
+            horizontalArrangement = Arrangement.spacedBy(32.dp)
+        ) {
+            listOf(portrait, words).forEach { half ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) { half() }
+                }
+            }
+        }
+    } else {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(horizontal = sidePadding),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            portrait()
+            Spacer(modifier = Modifier.height(24.dp))
+            words()
         }
     }
 }

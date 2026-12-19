@@ -1,12 +1,15 @@
 package com.yugentech.quill.ui.common.components
 
+import androidx.compose.foundation.layout.widthIn
+import com.yugentech.theme.layout.isCompactHeight
+import com.yugentech.theme.layout.ReadableContentWidth
+import com.yugentech.theme.layout.CenteredScrollBox
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,46 +45,49 @@ fun SourceMaintenanceState(
 ) {
     val backAt = rememberBackAfterText(backAfter)
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
+    val isCompact = isCompactHeight()
+    CenteredScrollBox(modifier) {
+        Column(
             modifier = Modifier
-                .size(120.dp)
-                .background(color = MaterialTheme.colorScheme.surfaceVariant, shape = CircleShape),
-            contentAlignment = Alignment.Center
+                .widthIn(max = ReadableContentWidth)
+                .padding(horizontal = 32.dp, vertical = if (isCompact) 8.dp else 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Construction,
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            Box(
+                modifier = Modifier
+                    .size(if (isCompact) 80.dp else 120.dp)
+                    .background(color = MaterialTheme.colorScheme.surfaceVariant, shape = CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Construction,
+                    contentDescription = null,
+                    modifier = Modifier.size(if (isCompact) 40.dp else 64.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.height(if (isCompact) 12.dp else 24.dp))
+
+            Text(
+                text = stringResource(R.string.source_maintenance_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = if (backAt != null) stringResource(R.string.source_maintenance_body_until, backAt)
+                else stringResource(R.string.source_maintenance_body),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
         }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            text = stringResource(R.string.source_maintenance_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = if (backAt != null) stringResource(R.string.source_maintenance_body_until, backAt)
-            else stringResource(R.string.source_maintenance_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
     }
 }
 

@@ -1,5 +1,12 @@
 package com.yugentech.quill.ui.access.common.components
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Box
+import com.yugentech.theme.layout.isLandscape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -94,14 +101,59 @@ internal fun Hint(text: String, icon: ImageVector, modifier: Modifier = Modifier
     }
 }
 
-/** Every scene's frame: centred, with room at the sides. */
+/**
+ * Every scene's frame: its [visual] over its [text], [gap] apart (the text above, with
+ * [textFirst]), centred, with room at the sides. On its side there's no height to stack them, so
+ * they stand next to each other in the same order, each scrolling if it still doesn't fit.
+ */
 @Composable
-internal fun SceneColumn(content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 28.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) { content() }
+internal fun SceneColumn(
+    gap: Dp,
+    textFirst: Boolean = false,
+    visual: @Composable () -> Unit,
+    text: @Composable () -> Unit
+) {
+    val first = if (textFirst) text else visual
+    val second = if (textFirst) visual else text
+    if (isLandscape()) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 28.dp)
+                .wrapContentWidth()
+                .widthIn(max = 960.dp),
+            horizontalArrangement = Arrangement.spacedBy(32.dp)
+        ) {
+            listOf(first, second).forEach { half ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) { half() }
+                }
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 28.dp)
+                // Kept to a phone's width in the middle of a tablet
+                .wrapContentWidth()
+                .widthIn(max = 480.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            first()
+            Spacer(Modifier.height(gap))
+            second()
+        }
+    }
 }

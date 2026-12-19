@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.config.category.components
 
+import com.yugentech.theme.layout.readableSidePadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +74,7 @@ fun DragDropList(
 
     LazyColumn(
         state = lazyListState,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = readableSidePadding(), vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier = modifier.fillMaxSize()
     ) {

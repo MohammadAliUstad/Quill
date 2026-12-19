@@ -51,6 +51,9 @@ import com.yugentech.quill.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 
+/** The card's height, for whatever sits beside it to match. */
+val LastReadCardHeight = 190.dp
+
 @Composable
 fun LastReadBookCard(
     book: LibraryBookView,
@@ -90,7 +93,7 @@ fun LastReadBookCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(190.dp),
+            .height(LastReadCardHeight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {

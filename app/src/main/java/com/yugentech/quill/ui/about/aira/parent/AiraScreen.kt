@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.about.aira.parent
 
+import com.yugentech.theme.layout.topBarInsets
+import com.yugentech.theme.layout.readableSidePadding
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.background
@@ -75,6 +77,7 @@ fun AiraAboutScreen(onBack: () -> Unit) {
                             )
                         }
                     },
+                    windowInsets = topBarInsets(),
                     scrollBehavior = scrollBehavior,
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -84,9 +87,13 @@ fun AiraAboutScreen(onBack: () -> Unit) {
             }
         }
     ) { innerPadding ->
+        // The sections bring their own 20dp at the sides; this is what's needed on top of it
+        val extraSidePadding = readableSidePadding(minPadding = 20.dp) - 20.dp
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
+                start = extraSidePadding,
+                end = extraSidePadding,
                 top = innerPadding.calculateTopPadding(),
                 bottom = innerPadding.calculateBottomPadding() + 8.dp
             ),

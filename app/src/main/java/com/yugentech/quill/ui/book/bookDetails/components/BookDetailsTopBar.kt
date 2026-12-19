@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.book.bookDetails.components
 
+import com.yugentech.theme.layout.topBarInsets
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.AnimatedVisibility
@@ -265,6 +266,7 @@ fun BookDetailsTopBar(
                     }
                 }
             },
+            windowInsets = topBarInsets(),
             scrollBehavior = scrollBehavior,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = Color.Transparent,

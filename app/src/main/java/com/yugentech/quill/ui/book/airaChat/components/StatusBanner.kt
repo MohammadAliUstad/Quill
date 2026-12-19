@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.book.airaChat.components
 
+import com.yugentech.theme.layout.readableSidePadding
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.background
@@ -32,7 +33,7 @@ fun StatusBanner(
                 haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                 onDismiss()
             }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = readableSidePadding(), vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

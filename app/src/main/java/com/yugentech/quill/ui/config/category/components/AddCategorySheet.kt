@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.config.category.components
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.animateColorAsState
 import com.yugentech.theme.SheetTheme
 import androidx.compose.foundation.background
@@ -130,7 +132,8 @@ fun AddCategorySheet(
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 24.dp)
-                    .imePadding(),
+                    .imePadding()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 Text(

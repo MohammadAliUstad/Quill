@@ -1,5 +1,11 @@
 package com.yugentech.quill.ui.tabs.discoverScreen.parent
 
+import androidx.compose.ui.unit.coerceAtMost
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import com.yugentech.theme.layout.withinWindowHeight
+import com.yugentech.theme.layout.sides
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.yugentech.theme.tokens.dimensions.AppAnimations
@@ -109,7 +115,11 @@ fun DiscoverScreen(
     val density = LocalDensity.current
     val windowInfo = LocalWindowInfo.current
     val screenWidth = with(density) { windowInfo.containerSize.width.toDp() }
-    val dockedWidth = screenWidth - 32.dp
+    // What the side dock and the camera cutout take; nothing on an upright phone
+    val sides = contentPadding.sides()
+    val takenWidth = sides.calculateStartPadding(LocalLayoutDirection.current) +
+        sides.calculateEndPadding(LocalLayoutDirection.current)
+    val dockedWidth = (screenWidth - takenWidth - 32.dp).coerceAtMost(SEARCH_MAX_WIDTH)
 
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
@@ -169,7 +179,7 @@ fun DiscoverScreen(
             LibraryParallaxBackground(
                 coverUrl = parallaxCoverUrl?.toCoverThumbnailUrl(),
                 scrollOffset = parallaxScrollOffset,
-                headerHeight = 550.dp
+                headerHeight = withinWindowHeight(550.dp)
             )
         }
 
@@ -192,7 +202,7 @@ fun DiscoverScreen(
                 if (uiState.isSourceDown) {
                     DiscoverMaintenanceCard(
                         backAfter = uiState.sourceBackAfter,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                        modifier = Modifier.padding(sides).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                     )
                 }
 
@@ -200,19 +210,21 @@ fun DiscoverScreen(
                 if (uiState.isFeedLoading && !uiState.isSourceDown) {
                     HeroCarouselSkeleton(
                         title = stringResource(R.string.new_releases),
-                        subtitle = stringResource(R.string.new_releases_subtitle)
+                        subtitle = stringResource(R.string.new_releases_subtitle),
+                        sidePadding = sides
                     )
                 } else if (uiState.heroBooks.isNotEmpty()) {
                     ShelfHeader(
                         title = stringResource(R.string.new_releases),
                         subtitle = stringResource(R.string.new_releases_subtitle),
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                        modifier = Modifier.padding(sides).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                     )
 
                     HeroCarousel(
                         books = uiState.heroBooks,
                         onBookClick = onBookClick,
-                        onVisibleBooksChanged = { visibleHeroBooks = it }
+                        onVisibleBooksChanged = { visibleHeroBooks = it },
+                        sidePadding = sides
                     )
                 }
             }
@@ -226,16 +238,35 @@ fun DiscoverScreen(
                             subtitle = getSubtitleForCategory(categoryName),
                             books = books,
                             onBookClick = onBookClick,
-                            onSeeAllClick = { onShelfClick(categoryName) }
+                            onSeeAllClick = { onShelfClick(categoryName) },
+                            sidePadding = sides
                         )
                     } else if (!uiState.isSourceDown) {
                         BookShelfSkeleton(
                             title = getTitleForCategory(categoryName),
-                            subtitle = getSubtitleForCategory(categoryName)
+                            subtitle = getSubtitleForCategory(categoryName),
+                            sidePadding = sides
                         )
                     }
                 }
             }
+        }
+
+        // Faded in and out from a see-through copy of the same colour: fading from
+        // Color.Transparent (see-through black) passes through dark grey, a flash in light mode
+        val animatedContainerColor by animateColorAsState(
+            targetValue = if (searchExpanded) {
+                MaterialTheme.colorScheme.surfaceContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0f)
+            },
+            label = "container_color"
+        )
+
+        // The open search only reaches as far as the side dock, so on its side the rest of the
+        // window takes the same colour behind it
+        if (takenWidth > 0.dp) {
+            Box(modifier = Modifier.matchParentSize().background(animatedContainerColor))
         }
 
         // The search bar area
@@ -252,17 +283,6 @@ fun DiscoverScreen(
                     .height(statusBarHeight + 110.dp)
                     .graphicsLayer { alpha = scrollAlpha }
                     .background(rememberSmoothScrimBrush(surfaceColor))
-            )
-
-            // Faded in and out from a see-through copy of the same colour: fading from
-            // Color.Transparent (see-through black) passes through dark grey, a flash in light mode
-            val animatedContainerColor by animateColorAsState(
-                targetValue = if (searchExpanded) {
-                    MaterialTheme.colorScheme.surfaceContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0f)
-                },
-                label = "container_color"
             )
 
             val animatedBorderColor by animateColorAsState(
@@ -351,7 +371,7 @@ fun DiscoverScreen(
                         focusManager.clearFocus()
                     }
                 },
-                modifier = Modifier.widthIn(min = dockedWidth),
+                modifier = Modifier.padding(sides).widthIn(min = dockedWidth),
                 colors = SearchBarDefaults.colors(
                     containerColor = animatedContainerColor,
                     dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
@@ -421,6 +441,9 @@ fun DiscoverScreen(
         }
     }
 }
+
+/** The widest the search field gets: Material's own limit for a docked search bar. */
+private val SEARCH_MAX_WIDTH = 720.dp
 
 /** What the open search shows. */
 private sealed interface SearchView {

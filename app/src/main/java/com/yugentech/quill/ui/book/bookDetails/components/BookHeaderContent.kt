@@ -1,5 +1,8 @@
 package com.yugentech.quill.ui.book.bookDetails.components
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.yugentech.theme.layout.isLandscape
+import com.yugentech.theme.layout.isCompactHeight
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideOutVertically
@@ -87,6 +90,10 @@ import java.util.Locale
 private val CoverWidth = 136.dp
 private val CoverHeight = 204.dp
 
+/** Its size on a phone on its side, so the actions under it fit on the screen too. */
+private val CompactCoverWidth = 112.dp
+private val CompactCoverHeight = 168.dp
+
 /** Height of the two action buttons under the cover. */
 private val ActionHeight = 56.dp
 
@@ -132,10 +139,14 @@ fun BookHeaderContent(
         book.downloadStatus == DownloadStatus.FAILED &&
         book.downloadError != null
 
+    val isCompact = isCompactHeight()
+    val coverWidth = if (isCompact) CompactCoverWidth else CoverWidth
+    val coverHeight = if (isCompact) CompactCoverHeight else CoverHeight
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = topPadding + 16.dp, start = 24.dp, end = 24.dp, bottom = 8.dp)
+            .padding(top = topPadding + if (isCompact) 4.dp else 16.dp, start = 24.dp, end = 24.dp, bottom = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.Top) {
             ElevatedCard(
@@ -144,8 +155,8 @@ fun BookHeaderContent(
                     showCoverDialog = true
                 },
                 modifier = Modifier
-                    .width(CoverWidth)
-                    .height(CoverHeight),
+                    .width(coverWidth)
+                    .height(coverHeight),
                 shape = RoundedCornerShape(12.dp),
                 elevation = CardDefaults.elevatedCardElevation(defaultElevation = 12.dp)
             ) {
@@ -165,7 +176,7 @@ fun BookHeaderContent(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = CoverHeight)
+                    .heightIn(min = coverHeight)
                     .padding(top = 4.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -187,7 +198,7 @@ fun BookHeaderContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(if (isCompact) 16.dp else 20.dp))
 
         BookActions(
             book = book,
@@ -510,7 +521,8 @@ fun CoverImageDialog(
                 contentDescription = stringResource(R.string.full_book_cover),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .fillMaxWidth(0.70f)
+                    // Sized by whichever side of the window is the short one
+                    .then(if (isLandscape()) Modifier.fillMaxHeight(0.85f) else Modifier.fillMaxWidth(0.70f))
                     .clip(RoundedCornerShape(16.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },

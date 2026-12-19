@@ -1,5 +1,14 @@
 package com.yugentech.quill.ui.access.subscriptions.components
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import com.yugentech.theme.layout.isCompactHeight
+import com.yugentech.theme.layout.TwoPaneMaxWidth
+import com.yugentech.theme.layout.ReadableContentWidth
+import com.yugentech.theme.layout.readableSidePadding
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.yugentech.quill.reader.ui.common.components.ThinkingIndicator
@@ -25,7 +34,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +78,19 @@ fun SubscribeBottomBar(
     val haptic = LocalHapticFeedback.current
     val fadeThrough = AppAnimations.Transitions.rememberExpressiveFadeThrough()
 
+    // On a short window the note sits beside the buttons rather than under them, so the bar takes
+    // no more height than they do
+    val isCompact = isCompactHeight()
+    val cancelNote: @Composable (Modifier) -> Unit = { noteModifier ->
+        Text(
+            text = stringResource(R.string.cancel_anytime),
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            modifier = noteModifier,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
     Surface(
         tonalElevation = 4.dp,
         shadowElevation = 8.dp,
@@ -77,8 +98,14 @@ fun SubscribeBottomBar(
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .navigationBarsPadding(),
+                .padding(
+                    horizontal = readableSidePadding(
+                        minPadding = 20.dp,
+                        maxContentWidth = if (isCompact) TwoPaneMaxWidth else ReadableContentWidth
+                    ),
+                    vertical = if (isCompact) 8.dp else 16.dp
+                )
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
@@ -86,6 +113,8 @@ fun SubscribeBottomBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (isCompact) cancelNote(Modifier.weight(1f))
+
                 // Primary Action: Subscribe
                 Button(
                     onClick = {
@@ -167,15 +196,10 @@ fun SubscribeBottomBar(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = stringResource(R.string.cancel_anytime),
-                style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (!isCompact) {
+                Spacer(modifier = Modifier.height(12.dp))
+                cancelNote(Modifier.fillMaxWidth())
+            }
         }
     }
 }

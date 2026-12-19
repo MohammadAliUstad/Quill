@@ -1,5 +1,16 @@
 package com.yugentech.quill.ui.tabs.settingsScreen.parent
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.max
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import com.yugentech.theme.layout.ReadableContentWidth
+import com.yugentech.theme.layout.topBarInsets
+import com.yugentech.theme.layout.sides
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.LocalActivity
@@ -229,6 +240,9 @@ fun SettingsScreen(
                             fontWeight = FontWeight.Bold
                         )
                     },
+                    // The scrim behind it spans the window; the title keeps clear of the side dock
+                    modifier = Modifier.padding(contentPadding.sides()),
+                    windowInsets = topBarInsets().only(WindowInsetsSides.Top),
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                         scrolledContainerColor = Color.Transparent,
@@ -240,12 +254,18 @@ fun SettingsScreen(
         },
         containerColor = MaterialTheme.colorScheme.surface
     ) { innerPadding ->
+        // One column of rows, centred in what the side dock leaves when there's width to spare
+        val direction = LocalLayoutDirection.current
+        val startTaken = contentPadding.calculateStartPadding(direction)
+        val endTaken = contentPadding.calculateEndPadding(direction)
+        val freeWidth = LocalConfiguration.current.screenWidthDp.dp - startTaken - endTaken
+        val margin = max(MaterialTheme.spacing.m, (freeWidth - ReadableContentWidth) / 2)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = MaterialTheme.spacing.m,
-                end = MaterialTheme.spacing.m,
+                start = startTaken + margin,
+                end = endTaken + margin,
                 top = innerPadding.calculateTopPadding(),
                 bottom = contentPadding.calculateBottomPadding() + 16.dp
             ),

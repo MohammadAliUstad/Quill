@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.access.subscriptions.components
 
+import com.yugentech.theme.layout.isCompactHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.content.ActivityNotFoundException
@@ -75,8 +77,9 @@ fun SubscribedContent(
                 },
                 // The same size and label weight as onboarding's Continue button
                 modifier = Modifier
+                    .widthIn(max = 480.dp)
                     .fillMaxWidth()
-                    .height(58.dp),
+                    .height(if (isCompactHeight()) 52.dp else 58.dp),
                 shape = CircleShape
             ) {
                 Text(

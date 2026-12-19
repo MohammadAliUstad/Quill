@@ -1,5 +1,11 @@
 package com.yugentech.quill.ui.access.guestAira.parent
 
+import androidx.compose.foundation.layout.Row
+import com.yugentech.theme.layout.topBarInsets
+import com.yugentech.theme.layout.isTwoPane
+import com.yugentech.theme.layout.TwoPaneMaxWidth
+import com.yugentech.theme.layout.ReadableContentWidth
+import com.yugentech.theme.layout.readableSidePadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,6 +80,7 @@ fun GuestAiraScreen(onBack: () -> Unit) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
                     },
+                    windowInsets = topBarInsets(),
                     scrollBehavior = scrollBehavior,
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -84,28 +91,45 @@ fun GuestAiraScreen(onBack: () -> Unit) {
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
+        val isTwoPane = isTwoPane()
+        val sidePadding = readableSidePadding(
+            maxContentWidth = if (isTwoPane) TwoPaneMaxWidth else ReadableContentWidth
+        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             // The subscription screen's side and section spacing, the content running under the
             // top bar, and 8dp at the end (above the navigation bar)
             contentPadding = PaddingValues(
-                start = 16.dp,
+                start = sidePadding,
                 top = innerPadding.calculateTopPadding() + 8.dp,
-                end = 16.dp,
+                end = sidePadding,
                 bottom = innerPadding.calculateBottomPadding() + 8.dp
             ),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             item { HeroSection() }
 
-            item {
-                ProFeaturesSection(
-                    freeLabel = stringResource(R.string.guest_tier_label_free),
-                    proLabel = stringResource(R.string.guest_tier_label_pro)
-                )
-            }
+            if (isTwoPane) {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Box(modifier = Modifier.weight(1f)) { GuestTiers() }
+                        Box(modifier = Modifier.weight(1f)) { FeatureHighlights() }
+                    }
+                }
+            } else {
+                item { GuestTiers() }
 
-            item { FeatureHighlights() }
+                item { FeatureHighlights() }
+            }
         }
     }
+}
+
+/** What an account brings, free and Pro. */
+@Composable
+private fun GuestTiers() {
+    ProFeaturesSection(
+        freeLabel = stringResource(R.string.guest_tier_label_free),
+        proLabel = stringResource(R.string.guest_tier_label_pro)
+    )
 }

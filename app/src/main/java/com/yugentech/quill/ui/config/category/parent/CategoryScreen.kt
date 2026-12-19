@@ -1,5 +1,8 @@
 package com.yugentech.quill.ui.config.category.parent
 
+import com.yugentech.theme.layout.readableSidePadding
+import com.yugentech.theme.layout.AdaptiveLargeTopAppBar
+import com.yugentech.quill.ui.common.components.EmptyState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -15,24 +18,17 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -49,9 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yugentech.quill.R
 import com.yugentech.quill.category.viewmodel.CategoryViewModel
@@ -79,7 +72,11 @@ fun CategoryScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val isFabExpanded by remember {
-        derivedStateOf { scrollBehavior.state.collapsedFraction < 0.5f }
+        derivedStateOf {
+            val bar = scrollBehavior.state
+            // On a short window the bar doesn't collapse, so it goes by the scroll itself
+            if (bar.heightOffsetLimit == 0f) bar.contentOffset > -1f else bar.collapsedFraction < 0.5f
+        }
     }
 
     var activeDialog by remember { mutableStateOf(if (openAddSheetOnEntry) CategoryDialogType.Add else CategoryDialogType.None) }
@@ -93,7 +90,7 @@ fun CategoryScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            AdaptiveLargeTopAppBar(
                 title = {
                     Column {
                         Text(stringResource(R.string.categories))
@@ -291,6 +288,7 @@ private fun CategoriesList(
 ) {
     val shelfCategory = categories.firstOrNull { it.isSystem }
     val draggableCategories = categories.filter { !it.isSystem }
+    val sidePadding = readableSidePadding()
 
     Column(
         modifier = Modifier
@@ -300,7 +298,7 @@ private fun CategoriesList(
         shelfCategory?.let { shelf ->
             PinnedShelfItem(
                 category = shelf,
-                modifier = shelfModifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)
+                modifier = shelfModifier.padding(start = sidePadding, top = 16.dp, end = sidePadding)
             )
         }
 
@@ -324,33 +322,11 @@ private fun CategoriesEmptyState(innerPadding: PaddingValues) {
             .padding(innerPadding),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.offset(y = (-50).dp)
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.empty_categories),
-                contentDescription = stringResource(R.string.no_categories_cd),
-                modifier = Modifier.size(240.dp)
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Text(
-                text = stringResource(R.string.no_categories_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = stringResource(R.string.no_categories_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-        }
+        EmptyState(
+            image = R.drawable.empty_categories,
+            imageDescription = stringResource(R.string.no_categories_cd),
+            title = stringResource(R.string.no_categories_title),
+            body = stringResource(R.string.no_categories_body)
+        )
     }
 }

@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.info.indexing.parent
 
+import com.yugentech.theme.layout.safeSidePadding
+import com.yugentech.theme.layout.AdaptiveLargeTopAppBar
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -19,7 +21,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -58,7 +59,7 @@ fun IndexingQueueScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
+            AdaptiveLargeTopAppBar(
                 title = {
                     Column {
                         Text(
@@ -87,7 +88,10 @@ fun IndexingQueueScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(
+                    top = paddingValues.calculateTopPadding(),
+                    bottom = paddingValues.calculateBottomPadding()
+                )
         ) {
             // Nothing until the queue has loaded; then the grid, and when the last book is done
             // the grid fades out as the all-done state fades in (and back, if a new one starts)
@@ -115,7 +119,7 @@ fun IndexingQueueScreen(
                     QueueContent.Empty -> EmptyQueueState()
                     QueueContent.Books -> LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 110.dp),
-                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
+                        contentPadding = PaddingValues(start = safeSidePadding(), top = 16.dp, end = safeSidePadding(), bottom = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier.fillMaxSize()

@@ -1,5 +1,12 @@
 package com.yugentech.quill.reader.ui.parent
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import com.yugentech.theme.layout.isLandscape
+import com.yugentech.theme.layout.isCompactHeight
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.animateColorAsState
@@ -131,7 +138,7 @@ private fun ReaderSuccess(
     }
 
     var pendingHighlightLocator by remember { mutableStateOf<Locator?>(null) }
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = isCompactHeight())
 
     var highlightToDelete by remember { mutableStateOf<Decoration?>(null) }
 
@@ -153,6 +160,19 @@ private fun ReaderSuccess(
             delay(4000L)
             screenState.isMenuVisible = false
         }
+    }
+
+    // Turning the phone lays the book out again at another width, which can leave it at a different
+    // passage. Once it has settled, it goes back to the one that was being read.
+    val isLandscape = isLandscape()
+    var laidOutInLandscape by remember { mutableStateOf(isLandscape) }
+    LaunchedEffect(isLandscape) {
+        if (isLandscape == laidOutInLandscape) return@LaunchedEffect
+        laidOutInLandscape = isLandscape
+        val place = screenState.currentLocator ?: return@LaunchedEffect
+        delay(600)
+        screenState.isExplicitJump = true
+        screenState.targetLocator = place
     }
 
     val isPagedMode = preferences.epub.scroll == false
@@ -215,8 +235,13 @@ private fun ReaderSuccess(
             .fillMaxSize()
             .background(animatedBgColor)
     ) {
-        // Use a fixed padding in Paged mode to avoid shifting when system bars are toggled
-        val engineModifier = if (engineScrollMode == false) Modifier.padding(top = statusBarHeight) else Modifier
+        // Use a fixed padding in Paged mode to avoid shifting when system bars are toggled. On its
+        // side the camera isn't at the top any more, so a short window gives up less height to it.
+        val pagedTopPadding = if (isCompactHeight()) minOf(statusBarHeight, 16.dp) else statusBarHeight
+        val engineModifier = Modifier
+            // On its side the camera cutout is beside the text instead of above it
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+            .then(if (engineScrollMode == false) Modifier.padding(top = pagedTopPadding) else Modifier)
 
         Box(modifier = Modifier.fillMaxSize().alpha(readerAlpha)) {
             ReadiumEngine(

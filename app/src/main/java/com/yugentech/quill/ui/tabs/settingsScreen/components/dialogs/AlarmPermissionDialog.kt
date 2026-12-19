@@ -1,5 +1,8 @@
 package com.yugentech.quill.ui.tabs.settingsScreen.components.dialogs
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.yugentech.theme.layout.dialogWidth
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.content.Context
@@ -39,12 +42,14 @@ fun AlarmPermissionDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier.fillMaxWidth(0.84f),
+        modifier = Modifier.dialogWidth(0.84f),
         title = { Text(text = stringResource(R.string.alarm_permission_title)) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.m),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
             ) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,

@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.access.common.components
 
+import com.yugentech.theme.layout.isCompactHeight
+import com.yugentech.theme.layout.isLandscape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -93,12 +95,12 @@ internal fun AiraScene(active: Boolean) {
     val questionAlpha by animateFloatAsState(if (asked) 1f else 0f, tween(250), label = "airaQuestion")
     val dotsAlpha by animateFloatAsState(if (thinking) 1f else 0f, tween(if (thinking) 250 else 150), label = "airaThinking")
 
-    SceneColumn {
+    val portrait: @Composable (Float) -> Unit = { scale ->
         // Aira's circle from the chat's empty state, at 4/5 of its size. She stays still: she only
         // fades in, so the eye goes to the conversation.
         Box(
             modifier = Modifier
-                .size(128.dp)
+                .size(128.dp * scale)
                 .graphicsLayer { alpha = portraitIn.value.coerceIn(0f, 1f) }
                 .border(width = 1.dp, color = colors.primary, shape = CircleShape)
                 .clip(CircleShape)
@@ -110,11 +112,12 @@ internal fun AiraScene(active: Boolean) {
                 painter = painterResource(R.drawable.psmile_calm),
                 contentDescription = "Aira",
                 modifier = Modifier
-                    .requiredSize(144.dp)
-                    .offset(x = (-1.6).dp, y = 12.8.dp)
+                    .requiredSize(144.dp * scale)
+                    .offset(x = (-1.6).dp * scale, y = 12.8.dp * scale)
             )
         }
-        Spacer(Modifier.height(12.dp))
+    }
+    val conversation: @Composable () -> Unit = {
         // How far into the book she's allowed to talk about
         Hint(stringResource(R.string.onboarding_aira_lock), Icons.Default.Lock, Modifier.rise({ lockIn.value }, 10.dp))
         Spacer(Modifier.height(16.dp))
@@ -140,18 +143,49 @@ internal fun AiraScene(active: Boolean) {
                 }
             }
         }
-
-        Spacer(Modifier.height(8.dp))
-        // A quiet rule setting the conversation apart from the words about it
-        SceneRule(Modifier.graphicsLayer { alpha = ruleIn.value.coerceIn(0f, 1f) })
-        Spacer(Modifier.height(20.dp))
-        SceneText(
-            title = stringResource(R.string.onboarding_aira_title),
-            body = stringResource(R.string.onboarding_aira_body),
-            active = active,
-            delayMs = 300
-        )
     }
+
+    if (isLandscape()) {
+        // On its side Aira stands with the words about her, and the conversation beside them
+        SceneColumn(
+            gap = 0.dp,
+            textFirst = true,
+            visual = {
+                conversation()
+            },
+            text = {
+                portrait(if (isCompactHeight()) 0.65f else 1f)
+                Spacer(Modifier.height(12.dp))
+                SceneText(
+                    title = stringResource(R.string.onboarding_aira_title),
+                    body = stringResource(R.string.onboarding_aira_body),
+                    active = active,
+                    delayMs = 300
+                )
+            }
+        )
+        return
+    }
+
+    SceneColumn(
+        gap = 20.dp,
+        visual = {
+            portrait(1f)
+            Spacer(Modifier.height(12.dp))
+            conversation()
+            Spacer(Modifier.height(8.dp))
+            // A quiet rule setting the conversation apart from the words about it
+            SceneRule(Modifier.graphicsLayer { alpha = ruleIn.value.coerceIn(0f, 1f) })
+        },
+        text = {
+            SceneText(
+                title = stringResource(R.string.onboarding_aira_title),
+                body = stringResource(R.string.onboarding_aira_body),
+                active = active,
+                delayMs = 300
+            )
+        }
+    )
 }
 
 /** The reader's question: a primary bubble on the right, squared at the top right, at most 78% wide. */

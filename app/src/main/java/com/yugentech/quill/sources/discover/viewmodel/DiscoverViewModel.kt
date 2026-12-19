@@ -71,7 +71,7 @@ class DiscoverViewModel(
                     if (books.isNotEmpty() && _uiState.value.heroBooks.isEmpty()) {
                         _uiState.update {
                             it.copy(
-                                // Two to a carousel page: keep HERO_CAROUSEL_PAGES in step
+                                // Two or five to a carousel page: keep HeroCarousel's HERO_BOOKS in step
                                 heroBooks = books.take(10),
                                 isFeedLoading = false
                             )

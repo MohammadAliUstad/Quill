@@ -1,5 +1,6 @@
 package com.yugentech.quill.reader.ui.components.overlay.components
 
+import com.yugentech.theme.layout.topBarInsets
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -55,6 +56,7 @@ fun ReaderTopBar(
             color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             TopAppBar(
+                windowInsets = topBarInsets(),
                 title = {
                     Text(
                         text = bookTitle,

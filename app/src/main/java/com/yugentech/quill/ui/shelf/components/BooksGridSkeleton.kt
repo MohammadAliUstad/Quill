@@ -28,14 +28,15 @@ private const val SKELETON_COUNT = 18
 fun BooksGridSkeleton(
     columns: GridCells,
     topPadding: Dp = 0.dp,
-    bottomPadding: Dp = 0.dp
+    bottomPadding: Dp = 0.dp,
+    sidePadding: Dp = 16.dp
 ) {
     LazyVerticalGrid(
         columns = columns,
         contentPadding = PaddingValues(
             top = topPadding,
-            start = 16.dp,
-            end = 16.dp,
+            start = sidePadding,
+            end = sidePadding,
             bottom = bottomPadding
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

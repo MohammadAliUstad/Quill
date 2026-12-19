@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.book.bookDetails.components
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import com.yugentech.theme.SheetTheme
 import androidx.compose.foundation.clickable
@@ -112,6 +114,7 @@ fun CategorySelectionSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 40.dp)
             ) {

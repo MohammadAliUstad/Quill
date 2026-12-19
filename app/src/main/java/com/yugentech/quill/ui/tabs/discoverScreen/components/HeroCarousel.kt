@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.tabs.discoverScreen.components
 
+import androidx.compose.ui.platform.LocalConfiguration
+import com.yugentech.theme.layout.expandedBy
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -26,13 +28,15 @@ import kotlinx.coroutines.delay
 fun HeroCarousel(
     books: List<Book>,
     onBookClick: (Book) -> Unit,
-    onVisibleBooksChanged: (List<Book>) -> Unit = {}
+    onVisibleBooksChanged: (List<Book>) -> Unit = {},
+    sidePadding: PaddingValues = PaddingValues(0.dp)
 ) {
     if (books.isEmpty()) return
 
-    val pairedBooks = remember(books) { books.chunked(2) }
+    val perPage = heroBooksPerPage()
+    val pages = remember(books, perPage) { books.chunked(perPage) }
     val pageCount = Int.MAX_VALUE
-    val startPage = (pageCount / 2) - ((pageCount / 2) % pairedBooks.size)
+    val startPage = (pageCount / 2) - ((pageCount / 2) % pages.size)
 
     val pagerState = rememberPagerState(
         initialPage = startPage,
@@ -42,16 +46,16 @@ fun HeroCarousel(
     // Tells the screen which books are showing, for its parallax background. Uses the page the
     // carousel is heading to, so the photo starts changing as soon as the card is let go; the
     // background waits a moment before switching, so pages passed in a fast swipe are skipped.
-    LaunchedEffect(pagerState.targetPage, pairedBooks) {
-        if (pairedBooks.isNotEmpty()) {
-            val actualIndex = pagerState.targetPage % pairedBooks.size
-            onVisibleBooksChanged(pairedBooks[actualIndex])
+    LaunchedEffect(pagerState.targetPage, pages) {
+        if (pages.isNotEmpty()) {
+            val actualIndex = pagerState.targetPage % pages.size
+            onVisibleBooksChanged(pages[actualIndex])
         }
     }
 
     // Auto-scroll logic: only runs when the user is NOT interacting
-    LaunchedEffect(pairedBooks.size, pagerState.isScrollInProgress) {
-        if (pairedBooks.size > 1 && !pagerState.isScrollInProgress) {
+    LaunchedEffect(pages.size, pagerState.isScrollInProgress) {
+        if (pages.size > 1 && !pagerState.isScrollInProgress) {
             while (true) {
                 delay(5000)
                 pagerState.animateScrollToPage(
@@ -68,47 +72,55 @@ fun HeroCarousel(
     ) {
         HorizontalPager(
             state = pagerState,
-            contentPadding = PaddingValues(horizontal = 24.dp),
+            contentPadding = sidePadding.expandedBy(start = 24.dp, end = 24.dp),
             pageSpacing = 16.dp,
             modifier = Modifier.fillMaxWidth()
         ) { index ->
-            val actualIndex = index % pairedBooks.size
-            val pair = pairedBooks[actualIndex]
+            val actualIndex = index % pages.size
+            val page = pages[actualIndex]
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                HeroCarouselCard(
-                    book = pair[0],
-                    onBookClick = onBookClick,
-                    modifier = Modifier.weight(1f)
-                )
-
-                if (pair.size > 1) {
+                page.forEach { book ->
                     HeroCarouselCard(
-                        book = pair[1],
+                        book = book,
                         onBookClick = onBookClick,
                         modifier = Modifier.weight(1f)
                     )
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
                 }
+                // A short last page keeps its covers the size of the others'
+                repeat(perPage - page.size) { Spacer(modifier = Modifier.weight(1f)) }
             }
         }
 
         HeroPageDots(
-            count = pairedBooks.size,
-            selected = pagerState.currentPage % pairedBooks.size
+            count = pages.size,
+            selected = pagerState.currentPage % pages.size,
+            modifier = Modifier.padding(sidePadding)
         )
     }
 }
 
+/** DiscoverViewModel's hero books, which fill the carousel's pages evenly at either size. */
+private const val HERO_BOOKS = 10
+
 /**
- * How many pages the carousel has once loaded: DiscoverViewModel's 10 hero books, two to a page.
- * The loading skeleton draws this many dots, so the indicator doesn't change when the books arrive.
+ * How many covers share a page of the carousel: two large ones on an upright phone, and five where
+ * the window is wide, since two there would each stand taller than a phone on its side.
  */
-const val HERO_CAROUSEL_PAGES = 5
+@Composable
+@ReadOnlyComposable
+fun heroBooksPerPage(): Int = if (LocalConfiguration.current.screenWidthDp >= 520) 5 else 2
+
+/**
+ * How many pages the carousel has once loaded. The loading skeleton draws this many dots, so the
+ * indicator doesn't change when the books arrive.
+ */
+@Composable
+@ReadOnlyComposable
+fun heroCarouselPages(): Int = HERO_BOOKS / heroBooksPerPage()
 
 /**
  * The carousel's page indicator: 8dp dots 6dp apart, start-aligned 16dp in. The current page's dot

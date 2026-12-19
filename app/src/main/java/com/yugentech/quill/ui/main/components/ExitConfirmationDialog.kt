@@ -1,5 +1,8 @@
 package com.yugentech.quill.ui.main.components
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.yugentech.theme.layout.dialogWidth
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +46,7 @@ fun ExitConfirmationDialog(
     val haptic = LocalHapticFeedback.current
     BasicAlertDialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.fillMaxWidth(0.84f),
+        modifier = Modifier.dialogWidth(0.84f),
         properties = DialogProperties(usePlatformDefaultWidth = false),
         content = {
             Card(
@@ -60,6 +63,7 @@ fun ExitConfirmationDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .padding(MaterialTheme.spacing.l),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {

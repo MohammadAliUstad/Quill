@@ -1,5 +1,10 @@
 package com.yugentech.quill.ui.tabs.settingsScreen.components.dialogs
 
+import androidx.compose.material3.TimeInput
+import com.yugentech.theme.layout.isCompactHeight
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.yugentech.theme.layout.dialogWidth
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +55,7 @@ fun TimerPickerDialog(
     BasicAlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier.fillMaxWidth(0.84f)
+        modifier = Modifier.dialogWidth(0.84f)
     ) {
         Card(
             shape = RoundedCornerShape(MaterialTheme.corners.extraLarge),
@@ -62,6 +67,7 @@ fun TimerPickerDialog(
         ) {
             Column(
                 modifier = Modifier
+                    .verticalScroll(rememberScrollState())
                     .padding(MaterialTheme.spacing.l)
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -76,17 +82,23 @@ fun TimerPickerDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                TimePicker(
-                    state = timePickerState,
-                    layoutType = TimePickerLayoutType.Vertical,
-                    colors = TimePickerDefaults.colors(
-                        clockDialColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        periodSelectorSelectedContainerColor = MaterialTheme.colorScheme.primary,
-                        periodSelectorSelectedContentColor = MaterialTheme.colorScheme.onPrimary,
-                        periodSelectorUnselectedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        timeSelectorUnselectedContainerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                val pickerColors = TimePickerDefaults.colors(
+                    clockDialColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    periodSelectorSelectedContainerColor = MaterialTheme.colorScheme.primary,
+                    periodSelectorSelectedContentColor = MaterialTheme.colorScheme.onPrimary,
+                    periodSelectorUnselectedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    timeSelectorUnselectedContainerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
+                if (isCompactHeight()) {
+                    // The clock face alone is taller than a phone on its side: typed in instead
+                    TimeInput(state = timePickerState, colors = pickerColors)
+                } else {
+                    TimePicker(
+                        state = timePickerState,
+                        layoutType = TimePickerLayoutType.Vertical,
+                        colors = pickerColors
+                    )
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

@@ -21,7 +21,8 @@ fun BooksGrid(
     books: List<Book>,
     onBookClick: (Book) -> Unit,
     topPadding: Dp = 0.dp,
-    bottomPadding: Dp = 0.dp
+    bottomPadding: Dp = 0.dp,
+    sidePadding: Dp = 16.dp
 ) {
     val gridState = rememberLazyGridState()
     // The covers ripple in once, when this list's grid first appears. Each list (a category,
@@ -33,8 +34,8 @@ fun BooksGrid(
         columns = GridCells.Adaptive(minSize = STANDARD_MIN_CELL),
         contentPadding = PaddingValues(
             top = topPadding,
-            start = 16.dp,
-            end = 16.dp,
+            start = sidePadding,
+            end = sidePadding,
             bottom = bottomPadding
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

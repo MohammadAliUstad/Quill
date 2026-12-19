@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.tabs.libraryScreen.components
 
+import com.yugentech.theme.layout.expandedBy
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +43,9 @@ fun BookRow(
     title: String,
     books: List<LibraryBookView>,
     onBookClick: (LibraryBookView) -> Unit,
-    onSeeAllClick: () -> Unit
+    onSeeAllClick: () -> Unit,
+    // More at the sides, past the row's own margin: the covers scroll out through it
+    sidePadding: PaddingValues = PaddingValues(0.dp)
 ) {
     val haptic = LocalHapticFeedback.current
     if (books.isEmpty()) return
@@ -89,6 +92,7 @@ fun BookRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(sidePadding)
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -112,7 +116,7 @@ fun BookRow(
 
         LazyRow(
             state = listState,
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = sidePadding.expandedBy(start = 16.dp, end = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth()
         ) {

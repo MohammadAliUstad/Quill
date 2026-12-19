@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.book.airaChat.parent
 
+import com.yugentech.theme.layout.isLandscape
+import com.yugentech.theme.layout.topBarInsets
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.AnimatedContent
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -89,6 +90,7 @@ fun AiraChatScreen(
     }
 
     val isChatEmpty = uiState.messages.isEmpty()
+    val isLandscape = isLandscape()
 
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
@@ -113,9 +115,7 @@ fun AiraChatScreen(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding(),
+                windowInsets = topBarInsets(),
                 title = {
                     Column {
                         Text(
@@ -226,7 +226,9 @@ fun AiraChatScreen(
                         AiraEmptyState(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .imePadding(),
+                                .imePadding()
+                                // On its side it fills the height, so it has to stop at the bar
+                                .padding(bottom = if (isLandscape && uiState.canChat) bottomClearance else 0.dp),
                             lastChapterTitle = uiState.lastChapterTitle,
                             spoilerLockEnabled = uiState.spoilerLockEnabled,
                             isIndexing = uiState.isIndexing,

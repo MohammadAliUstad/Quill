@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.shelf.parent
 
+import com.yugentech.theme.layout.safeSidePadding
+import com.yugentech.theme.layout.topBarInsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -110,6 +112,7 @@ fun ShelfScreen(
                             )
                         }
                     },
+                    windowInsets = topBarInsets(),
                     scrollBehavior = scrollBehavior,
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -120,16 +123,19 @@ fun ShelfScreen(
         }
     ) { innerPadding ->
         val topPadding = innerPadding.calculateTopPadding() + 8.dp
+        val sidePadding = safeSidePadding()
         SourceContentHost(
             content = content,
             skeletonColumns = GridCells.Adaptive(minSize = STANDARD_MIN_CELL),
             topPadding = topPadding,
-            bottomPadding = bottomPadding
+            bottomPadding = bottomPadding,
+            sidePadding = sidePadding
         ) { books ->
             BooksGrid(
                 books = books,
                 topPadding = topPadding,
                 bottomPadding = bottomPadding,
+                sidePadding = sidePadding,
                 onBookClick = viewModel::onBookClick
             )
         }
