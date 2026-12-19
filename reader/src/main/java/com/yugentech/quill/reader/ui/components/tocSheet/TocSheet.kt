@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.util.Url
 import com.yugentech.quill.reader.R
 import androidx.compose.ui.res.stringResource
 
@@ -61,7 +62,7 @@ fun TocSheet(
     onDismiss: () -> Unit
 ) {
     val toc = publication.tableOfContents
-    val flattenedToc = remember(toc, allPositions) { flattenToc(publication, allPositions, toc) }
+    val flattenedToc = remember(toc, allPositions) { flattenToc(toc, firstPages(allPositions)) }
 
     val activeIndex = remember(flattenedToc, currentHref) {
         flattenedToc.indexOfFirst { item ->
@@ -140,22 +141,28 @@ fun TocSheet(
     }
 }
 
+/** The page each file of the book starts on. */
+private fun firstPages(allPositions: List<Locator>): Map<Url, Int?> {
+    val pages = HashMap<Url, Int?>()
+    for (position in allPositions) {
+        if (position.href !in pages) pages[position.href] = position.locations.position
+    }
+    return pages
+}
+
+// Looks pages up in a map: asking Readium to find every link in the book, and then going through all
+// the positions for each, froze the app on books with long contents
 private fun flattenToc(
-    publication: Publication, allPositions: List<Locator>, links: List<Link>, depth: Int = 0
+    links: List<Link>, firstPages: Map<Url, Int?>, depth: Int = 0
 ): List<TocDisplayItem> {
     val result = mutableListOf<TocDisplayItem>()
     for (link in links) {
-        val locator = publication.locatorFromLink(link)
-        val pageNumber = locator?.let { loc ->
-            // Try to find the exact position from allPositions if available
-            allPositions.firstOrNull { it.href == loc.href }?.locations?.position
-                ?: loc.locations.position
-        }
+        val pageNumber = firstPages[link.url().removeFragment()]
 
         // Kept as a number: reader_page_number formats it with %d
         result.add(TocDisplayItem(link, depth, pageNumber))
         if (link.children.isNotEmpty()) {
-            result.addAll(flattenToc(publication, allPositions, link.children, depth + 1))
+            result.addAll(flattenToc(link.children, firstPages, depth + 1))
         }
     }
     return result

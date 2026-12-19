@@ -34,7 +34,8 @@ interface BookDetailsRepository {
 
     /**
      * Queues every downloaded book whose index isn't finished and isn't already queued: books
-     * whose indexing failed, was cancelled, or was cut short pick up where they left off.
+     * whose indexing failed, was cancelled, or was cut short pick up where they left off. Books an
+     * older version marked as indexed with nothing saved start again.
      */
     suspend fun indexUnfinishedBooks()
 }

@@ -38,10 +38,16 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        // The saved state is dropped on purpose. It holds Readium's navigator fragment, which Android
+        // can't rebuild by itself (it has no empty constructor), so restoring it crashes the reader.
+        // Nothing else is lost: the book is opened again below, at the saved progress
+        super.onCreate(null)
         val bookId = intent.getStringExtra(EXTRA_BOOK_ID) ?: run { finish(); return }
-        val initialChapterHref = intent.getStringExtra(EXTRA_INITIAL_HREF)
-        val locatorJson = intent.getStringExtra(EXTRA_LOCATOR_JSON)
+        // Coming back after Android closed the reader, the intent still names the place it was first
+        // opened at; skip it so the book opens where the reading stopped
+        val isRestored = savedInstanceState != null
+        val initialChapterHref = if (isRestored) null else intent.getStringExtra(EXTRA_INITIAL_HREF)
+        val locatorJson = if (isRestored) null else intent.getStringExtra(EXTRA_LOCATOR_JSON)
         setupWindow()
         viewModel.loadBook(bookId, initialChapterHref, locatorJson)
 

@@ -82,6 +82,9 @@ class WordPieceTokenizer(
             if (tokens.size >= MAX_SEQ_LEN - 1) break
         }
 
+        // The last word is added whole, so its pieces can go past the most the model accepts
+        while (tokens.size > MAX_SEQ_LEN - 1) tokens.removeAt(tokens.lastIndex)
+
         tokens.add(SEP_ID.toLong())
         return tokens.toLongArray()
     }

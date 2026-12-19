@@ -101,9 +101,13 @@ class WrappedCallback2(
         // (scrollX ≈ -viewWidth), giving a rect that starts far off-screen to the
         // left. Android's floating ActionMode won't show in that case. Clamp the
         // rect to the view bounds so the toolbar always stays visible.
-        outRect.left = outRect.left.coerceAtLeast(0)
-        outRect.top = outRect.top.coerceAtLeast(0)
-        outRect.right = outRect.right.coerceIn(outRect.left + 1, view.width.coerceAtLeast(1))
-        outRect.bottom = outRect.bottom.coerceIn(outRect.top + 1, view.height.coerceAtLeast(1))
+        // Left and top stop one pixel short of the far edge, so a selection starting at or past it
+        // still leaves room for right and bottom (coerceIn throws on an empty range).
+        val maxRight = view.width.coerceAtLeast(1)
+        val maxBottom = view.height.coerceAtLeast(1)
+        outRect.left = outRect.left.coerceIn(0, maxRight - 1)
+        outRect.top = outRect.top.coerceIn(0, maxBottom - 1)
+        outRect.right = outRect.right.coerceIn(outRect.left + 1, maxRight)
+        outRect.bottom = outRect.bottom.coerceIn(outRect.top + 1, maxBottom)
     }
 }

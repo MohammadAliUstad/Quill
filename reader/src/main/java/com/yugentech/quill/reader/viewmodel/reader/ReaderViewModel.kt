@@ -101,7 +101,11 @@ class ReaderViewModel(
                     val assetRetriever = AssetRetriever(context.contentResolver, httpClient)
                     val parser = DefaultPublicationParser(context, httpClient, assetRetriever, null)
                     val publicationOpener =
-                        PublicationOpener(parser, emptyList(), onCreatePublication = {})
+                        PublicationOpener(
+                            parser,
+                            emptyList(),
+                            onCreatePublication = { guardAgainstClosedBook() }
+                        )
 
                     val asset = assetRetriever.retrieve(file)
                         .getOrElse { error -> throw Exception("Failed to retrieve asset: $error") }
@@ -109,7 +113,16 @@ class ReaderViewModel(
                     val pub = publicationOpener.open(asset, allowUserInteraction = false)
                         .getOrElse { error -> throw Exception("Failed to open publication: $error") }
 
+                    // The book is opened again when Android rebuilds the screen
+                    publication?.close()
                     publication = pub
+
+                    // Readium's navigator crashes on a book with nothing to read in it
+                    if (pub.readingOrder.isEmpty()) {
+                        _uiState.value = ReaderUiState.Error(ReaderStrings.get(R.string.reader_open_failed))
+                        return@withContext
+                    }
+
                     val positions = pub.positions()
                     tocMap = flattenToc(pub.tableOfContents)
 
@@ -144,7 +157,8 @@ class ReaderViewModel(
                     _uiState.value = ReaderUiState.Success(
                         bookId = bookId,
                         publication = pub,
-                        totalPages = totalPages,
+                        // Unknown (0) when the book couldn't be parsed as it was added
+                        totalPages = totalPages.takeIf { it > 0 } ?: positions.size.coerceAtLeast(1),
                         allPositions = positions,
                         initialLocator = finalLocator
                     )

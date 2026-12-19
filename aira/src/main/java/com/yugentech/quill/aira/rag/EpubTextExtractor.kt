@@ -2,6 +2,7 @@ package com.yugentech.quill.aira.rag
 
 import android.content.Context
 import androidx.core.text.HtmlCompat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -50,6 +51,7 @@ class EpubTextExtractor(
             return@flow
         }
 
+        var openedPublication: Publication? = null
         try {
             val httpClient = DefaultHttpClient()
             val assetRetriever = AssetRetriever(context.contentResolver, httpClient)
@@ -66,6 +68,8 @@ class EpubTextExtractor(
                     Timber.e("Failed to open EPUB: $err")
                     return@flow
                 }
+
+            openedPublication = publication
 
             val allTocLinks = flattenLinks(publication.tableOfContents)
             val hrefToTitleMap = allTocLinks.mapNotNull { link ->
@@ -110,15 +114,20 @@ class EpubTextExtractor(
                             )
                         )
                     }
+                } catch (e: CancellationException) {
+                    // Indexing was stopped: stop here too, not once per chapter left
+                    throw e
                 } catch (e: Exception) {
                     Timber.w(e, "Failed to parse an EPUB chapter")
                 }
             }
 
-            publication.close()
-
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "EPUB extraction failed")
+        } finally {
+            openedPublication?.close()
         }
     }.flowOn(Dispatchers.IO)
 
@@ -170,6 +179,8 @@ class EpubTextExtractor(
                         text = plainText
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to extract an EPUB chapter")
                 null
@@ -200,6 +211,8 @@ class EpubTextExtractor(
                 Timber.e("Failed to open EPUB: $err")
                 return null
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.w(e, "Failed to open EPUB")
             null

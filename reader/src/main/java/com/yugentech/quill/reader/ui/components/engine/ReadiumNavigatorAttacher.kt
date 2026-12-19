@@ -33,6 +33,7 @@ fun attachNavigator(
     onNavigatorReady: (EpubNavigatorFragment) -> Unit
 ) {
     val fm = activity.supportFragmentManager
+    if (fm.isDestroyed) return
 
     var fragment = fm.findFragmentByTag(fragmentTag) as? EpubNavigatorFragment
 
@@ -49,7 +50,9 @@ fun attachNavigator(
             EpubNavigatorFragment::class.java.name
         ) as EpubNavigatorFragment
 
-        fm.commitNow { replace(containerId, fragment, fragmentTag) }
+        // The book can finish opening after the app went to the background, when a plain commit
+        // throws. Losing the state is fine: the reader never restores it (see ReaderActivity)
+        fm.commitNow(allowStateLoss = true) { replace(containerId, fragment, fragmentTag) }
     }
 
     fragment.addInputListener(object : InputListener {

@@ -1,5 +1,8 @@
 package com.yugentech.quill.reader.ui.components.overlay
 
+import com.yugentech.theme.layout.systemSidePadding
+import com.yugentech.theme.layout.isCompactHeight
+import androidx.compose.foundation.layout.Row
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -64,10 +67,31 @@ fun ReaderMenuOverlay(
     }
 
     val currentPage = remember(sliderPosition, readerOverlayState.totalPages) {
-        ((sliderPosition * (readerOverlayState.totalPages - 1)).roundToInt()).coerceIn(
-            0,
-            readerOverlayState.totalPages - 1
-        ) + 1
+        val lastPage = (readerOverlayState.totalPages - 1).coerceAtLeast(0)
+        (sliderPosition * lastPage).roundToInt().coerceIn(0, lastPage) + 1
+    }
+
+    val soundButton: @Composable () -> Unit = {
+        AnimatedVisibility(
+            visible = soundEnabled,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            SoundToggleButton(
+                currentSound = currentSound,
+                lastSelectedSound = lastSelectedSound,
+                onClick = { onAction(ReaderAction.OnSoundQuickToggle) }
+            )
+        }
+    }
+    val askAiraButton: @Composable () -> Unit = {
+        AnimatedVisibility(
+            visible = airaUiState.isReady,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            AskAiraButton(onClick = { onAction(ReaderAction.OnAskAiraClick) })
+        }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -112,29 +136,24 @@ fun ReaderMenuOverlay(
                     animationSpec = tween(250, easing = FastOutSlowInEasing)
                 ) + fadeOut()
             ) {
-                Column(
-                    modifier = Modifier.padding(bottom = 2.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    AnimatedVisibility(
-                        visible = soundEnabled,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically()
+                val buttonsModifier = Modifier.padding(end = systemSidePadding(), bottom = 2.dp)
+                if (isCompactHeight()) {
+                    // Side by side on a short window, so they don't cover the page
+                    Row(
+                        modifier = buttonsModifier,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        SoundToggleButton(
-                            currentSound = currentSound,
-                            lastSelectedSound = lastSelectedSound,
-                            onClick = { onAction(ReaderAction.OnSoundQuickToggle) }
-                        )
+                        soundButton()
+                        askAiraButton()
                     }
-
-                    AnimatedVisibility(
-                        visible = airaUiState.isReady,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically()
+                } else {
+                    Column(
+                        modifier = buttonsModifier,
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        AskAiraButton(onClick = { onAction(ReaderAction.OnAskAiraClick) })
+                        soundButton()
+                        askAiraButton()
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package com.yugentech.quill.navigation.screen
 
+import android.net.Uri
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
@@ -14,7 +15,15 @@ sealed class AppScreen(val route: String) {
     data object SignIn : AppScreen("sign_in")
     data object SignUp : AppScreen("sign_up")
     data object Main : AppScreen("main")
-    data object AllBooks : AppScreen("all_books")
+    /** Every book in one library category. */
+    data object AllBooks : AppScreen("all_books") {
+        const val ARG = "categoryName"
+        const val ROUTE = "all_books/{$ARG}"
+
+        // People name their own categories, so the name can hold a "/", "?" or "#". Navigation
+        // decodes the argument itself
+        fun createRoute(categoryName: String): String = "all_books/" + Uri.encode(categoryName)
+    }
     /** A whole Discover shelf: New Arrivals or one subject, by its English name. */
     data object Shelf : AppScreen("shelf") {
         const val ARG = "shelf"

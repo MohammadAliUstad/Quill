@@ -18,6 +18,13 @@ interface BookIndexingStateDao {
     @Upsert
     suspend fun upsertState(state: BookIndexingStateEntity)
 
+    /**
+     * Marks books as not indexed if an older version called them complete without saving anything
+     * in that run, because Aira's model couldn't be opened. They're then indexed from the start.
+     */
+    @Query("UPDATE book_indexing_state SET isComplete = 0 WHERE isComplete = 1 AND lastCompletedChapterIndex = -1")
+    suspend fun reopenEmptyIndexes()
+
     @Query("DELETE FROM book_indexing_state WHERE bookId = :bookId")
     suspend fun deleteState(bookId: String)
 }

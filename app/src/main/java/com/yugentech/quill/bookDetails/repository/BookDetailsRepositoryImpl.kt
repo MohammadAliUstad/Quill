@@ -199,6 +199,7 @@ class BookDetailsRepositoryImpl(
     }
 
     override suspend fun indexUnfinishedBooks() {
+        indexingStateDao.reopenEmptyIndexes()
         bookDao.getUnindexedDownloadedBooks()
             .filterNot { isIndexingQueued(it.id) }
             .forEach { BookEmbeddingWorker.enqueue(workManager, it.id) }

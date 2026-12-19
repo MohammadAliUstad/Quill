@@ -2,6 +2,7 @@ package com.yugentech.quill.aira.rag
 
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtException
 import ai.onnxruntime.OrtSession
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
@@ -10,6 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 import java.nio.LongBuffer
 import kotlin.math.sqrt
 
@@ -26,12 +28,14 @@ class EmbeddingEngine(
     private var tokenizer: WordPieceTokenizer? = null
 
     private val initMutex = Mutex()
+    private var hasRecopiedModel = false
 
-    suspend fun init() = withContext(Dispatchers.IO) {
-        if (ortSession != null) return@withContext
+    /** Opens the model if it isn't open yet. False if it can't be opened: nothing can be embedded. */
+    suspend fun init(): Boolean = withContext(Dispatchers.IO) {
+        if (ortSession != null) return@withContext true
 
         initMutex.withLock {
-            if (ortSession != null) return@withContext
+            if (ortSession != null) return@withContext true
 
             try {
                 ortEnv = OrtEnvironment.getEnvironment()
@@ -41,27 +45,52 @@ class EmbeddingEngine(
                     setIntraOpNumThreads(1)
                 }
 
-                val cachedModelFile = File(context.cacheDir, MODEL_FILE)
-                if (!cachedModelFile.exists()) {
-                    context.assets.open(MODEL_FILE).use { input ->
-                        cachedModelFile.outputStream().use { output ->
-                            input.copyTo(output)
-                        }
-                    }
-                }
-
-                ortSession = ortEnv!!.createSession(cachedModelFile.absolutePath, options)
+                val session = openModel(ortEnv!!, options)
                 tokenizer = WordPieceTokenizer(context)
+                ortSession = session
+                true
             } catch (e: Exception) {
                 Timber.e(e, "Failed to initialize EmbeddingEngine")
+                false
             }
         }
+    }
+
+    /**
+     * Opens the model from its copy in the cache. A copy that can't be opened (older versions could
+     * leave a half-written one) is made again, once per app run so a model that never opens isn't
+     * copied over and over.
+     */
+    private fun openModel(env: OrtEnvironment, options: OrtSession.SessionOptions): OrtSession {
+        val modelFile = File(context.cacheDir, MODEL_FILE)
+        if (!modelFile.exists()) copyModel(modelFile)
+
+        return try {
+            env.createSession(modelFile.absolutePath, options)
+        } catch (e: OrtException) {
+            if (hasRecopiedModel) throw e
+            hasRecopiedModel = true
+            Timber.w("The cached model can't be opened; copying it again")
+            copyModel(modelFile)
+            env.createSession(modelFile.absolutePath, options)
+        }
+    }
+
+    // Written under another name and renamed once complete, so being cut off midway never leaves
+    // half a model behind
+    private fun copyModel(modelFile: File) {
+        val partFile = File(modelFile.path + ".part")
+        context.assets.open(MODEL_FILE).use { input ->
+            partFile.outputStream().use { output -> input.copyTo(output) }
+        }
+        modelFile.delete()
+        if (!partFile.renameTo(modelFile)) throw IOException("Couldn't save the model")
     }
 
     suspend fun embed(text: String): FloatArray? = withContext(Dispatchers.Default) {
         if (text.isBlank()) return@withContext null
 
-        init()
+        if (!init()) return@withContext null
 
         val env = ortEnv ?: return@withContext null
         val session = ortSession ?: return@withContext null

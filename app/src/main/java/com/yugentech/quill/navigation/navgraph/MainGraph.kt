@@ -46,7 +46,7 @@ fun NavGraphBuilder.mainGraph(
                 }
             },
             onSeeAllClick = { categoryName ->
-                navController.navigate(AppScreen.AllBooks.route + "/$categoryName") {
+                navController.navigate(AppScreen.AllBooks.createRoute(categoryName)) {
                     launchSingleTop = true
                 }
             },
@@ -106,10 +106,10 @@ fun NavGraphBuilder.mainGraph(
     }
 
     composable(
-        route = AppScreen.AllBooks.route + "/{categoryName}",
-        arguments = listOf(navArgument("categoryName") { type = NavType.StringType })
+        route = AppScreen.AllBooks.ROUTE,
+        arguments = listOf(navArgument(AppScreen.AllBooks.ARG) { type = NavType.StringType })
     ) { backStackEntry ->
-        val categoryName = backStackEntry.arguments?.getString("categoryName") ?: ""
+        val categoryName = backStackEntry.arguments?.getString(AppScreen.AllBooks.ARG) ?: ""
         val seeAllViewModel: SeeAllViewModel = koinViewModel(
             parameters = { parametersOf(categoryName) }
         )

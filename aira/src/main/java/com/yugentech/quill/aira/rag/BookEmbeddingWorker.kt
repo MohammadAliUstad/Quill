@@ -15,6 +15,7 @@ import com.yugentech.quill.database.dao.BookIndexingStateDao
 import com.yugentech.quill.database.entity.BookChunkEntity
 import com.yugentech.quill.database.entity.BookIndexingStateEntity
 import com.yugentech.quill.domain.AuthRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collect
@@ -24,11 +25,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Indexes one book for Aira: splits it into chunks, embeds each one and saves them, so she can
  * find the passages a question is about. Resumes from the last saved chapter if it was stopped,
- * and marks the book complete only once every chunk is saved. Books are queued with [enqueue].
+ * and marks the book complete only once every chunk is saved. If the model can't be used, indexing
+ * fails and the book is queued again on a later app start. Books are queued with [enqueue].
  */
 class BookEmbeddingWorker(
     context: Context,
@@ -53,6 +56,10 @@ class BookEmbeddingWorker(
 
             val filePath = bookDao.getBookEntity(bookId)?.localFilePath
                 ?: return@withContext Result.failure()
+
+            // Without the model every chunk would be skipped, and the book saved as indexed with
+            // nothing in it
+            if (!embeddingEngine.init()) return@withContext Result.failure()
 
             val resumeFromChapter = (existingState?.lastCompletedChapterIndex ?: -1) + 1
 
@@ -81,9 +88,11 @@ class BookEmbeddingWorker(
                 chunkChannel.close()
             }
 
+            val hasChunks = AtomicBoolean(false)
             val embedders = (1..concurrencyLevel).map {
                 launch(Dispatchers.Default) {
                     for (chunk in chunkChannel) {
+                        hasChunks.set(true)
                         embeddingEngine.embed(chunk.text)?.let { vector ->
                             entityChannel.send(
                                 BookChunkEntity(
@@ -151,15 +160,26 @@ class BookEmbeddingWorker(
 
             extractorJob.join()
 
+            // There was text to index, but none of it could be embedded
+            if (hasChunks.get() && lastSeenChapterIndex < 0) {
+                Timber.e("Book indexing failed: no passage could be embedded")
+                return@withContext Result.failure()
+            }
+
             indexingStateDao.upsertState(
                 BookIndexingStateEntity(
                     bookId = bookId,
-                    lastCompletedChapterIndex = lastSeenChapterIndex,
+                    // Never -1, even for a book with no text: a complete book at -1 is one an
+                    // older version saved without its passages, and is indexed again
+                    // (BookIndexingStateDao.reopenEmptyIndexes)
+                    lastCompletedChapterIndex = maxOf(lastSeenChapterIndex, totalChapters - 1, 0),
                     isComplete = true
                 )
             )
 
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Book indexing failed")
             Result.failure()
