@@ -237,7 +237,12 @@ class ReadiumWrapperView @JvmOverloads constructor(
             webView?.setLayerType(LAYER_TYPE_HARDWARE, null)
             // Only the newest selection's end releases the page (a restarted action mode may
             // already be holding it)
-            if (generation == selectionGeneration) unlockPageScroll()
+            if (generation == selectionGeneration) {
+                // Android ends the selection by itself too (a tap elsewhere on the page). Left set,
+                // this would keep every later swipe from turning the page
+                activeActionMode = null
+                unlockPageScroll()
+            }
             onSelectionEnded()
         }
 
