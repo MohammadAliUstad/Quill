@@ -4,12 +4,15 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.ActionMode
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.fragment.app.FragmentContainerView
+import com.yugentech.quill.reader.ui.components.engine.pageturn.PageTurnController
 import org.readium.r2.shared.publication.Locator
 import kotlin.math.abs
 
@@ -18,6 +21,9 @@ import kotlin.math.abs
  * reveal needs one; this only stops a stubborn scroll from holding up drawing.
  */
 private const val MAX_SKIPPED_FRAMES = 3
+
+/** The share of the touch slop at which a drag turns the page: ahead of the web view's own scrolling. */
+private const val TURN_SLOP = 0.75f
 
 /** How far sideways (dp) a swipe must travel to change the chapter in scroll mode. */
 private const val MIN_CHAPTER_SWIPE_DP = 72f
@@ -43,6 +49,13 @@ class ReadiumWrapperView @JvmOverloads constructor(
     /** Whether the book is in scroll mode, where sideways swipes change the chapter. */
     var scrollMode: Boolean = false
 
+    /** Turns the pages like paper. When it's off, or can't turn one, Readium slides them. */
+    internal var pageTurn: PageTurnController? = null
+        set(value) {
+            field = value
+            value?.book = this
+        }
+
     private var activeActionMode: ActionMode? = null
     val container = FragmentContainerView(context).also { addView(it) }
 
@@ -67,7 +80,10 @@ class ReadiumWrapperView @JvmOverloads constructor(
      * they're let go.
      */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (!scrollMode) return super.dispatchTouchEvent(ev)
+        if (!scrollMode) {
+            return if (pageTurn?.enabled == true || turnGesture == TurnGesture.TURNING) turnPages(ev)
+            else super.dispatchTouchEvent(ev)
+        }
 
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -97,6 +113,103 @@ class ReadiumWrapperView @JvmOverloads constructor(
         }
         return super.dispatchTouchEvent(ev)
     }
+
+    // ── Realistic page turns ──────────────────────────────────────────────────────────────────
+
+    private enum class TurnGesture {
+        /** Could still become a turn. The book sees every event meanwhile. */
+        WATCHING,
+
+        /** The page is following the finger. */
+        TURNING,
+
+        /** Not a turn, and nothing the book should act on either. */
+        IGNORED,
+
+        /** The book's own: a tap, a selection, a pinch. */
+        LEFT_ALONE
+    }
+
+    private var turnGesture = TurnGesture.LEFT_ALONE
+    private var velocityTracker: VelocityTracker? = null
+    private val turnSlopPx = ViewConfiguration.get(context).scaledTouchSlop * TURN_SLOP
+    private val placeInWindow = IntArray(2)
+
+    /**
+     * Watches for a sideways drag, and takes the gesture away from the book when one comes. This
+     * can't be done by intercepting: Readium's web view forbids that as soon as it's touched.
+     */
+    private fun turnPages(ev: MotionEvent): Boolean {
+        val controller = pageTurn ?: return super.dispatchTouchEvent(ev)
+
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = ev.x
+                downY = ev.y
+                getLocationInWindow(placeInWindow)
+                turnGesture =
+                    if (activeActionMode == null) TurnGesture.WATCHING else TurnGesture.LEFT_ALONE
+                velocityTracker?.recycle()
+                velocityTracker = VelocityTracker.obtain()
+            }
+            MotionEvent.ACTION_POINTER_DOWN ->
+                if (turnGesture == TurnGesture.WATCHING) turnGesture = TurnGesture.LEFT_ALONE
+        }
+        velocityTracker?.addMovement(ev)
+
+        if (turnGesture == TurnGesture.WATCHING && ev.actionMasked == MotionEvent.ACTION_MOVE) {
+            val dx = ev.x - downX
+            val dy = ev.y - downY
+            if (maxOf(abs(dx), abs(dy)) > turnSlopPx) {
+                val held = ev.eventTime - ev.downTime >= ViewConfiguration.getLongPressTimeout()
+                turnGesture = when {
+                    // A long press that moves on is selecting text
+                    held || activeActionMode != null -> TurnGesture.LEFT_ALONE
+                    // A page has nowhere to scroll to up or down, but Readium would still slide it
+                    // sideways if the finger strayed far enough
+                    abs(dy) > abs(dx) -> TurnGesture.IGNORED
+                    else -> when (controller.start(dx < 0, windowX(ev), windowY(ev))) {
+                        PageTurnController.Start.TURNING -> TurnGesture.TURNING
+                        PageTurnController.Start.BUSY -> TurnGesture.IGNORED
+                        PageTurnController.Start.UNAVAILABLE -> TurnGesture.LEFT_ALONE
+                    }
+                }
+                if (turnGesture != TurnGesture.LEFT_ALONE) {
+                    val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
+                    super.dispatchTouchEvent(cancel)
+                    cancel.recycle()
+                    return true
+                }
+            }
+        }
+
+        val gesture = turnGesture
+        if (gesture == TurnGesture.TURNING) {
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_MOVE -> controller.drag(windowX(ev), windowY(ev))
+                MotionEvent.ACTION_UP -> {
+                    val velocity = velocityTracker?.run {
+                        computeCurrentVelocity(1000)
+                        xVelocity
+                    } ?: 0f
+                    controller.release(velocity)
+                }
+                MotionEvent.ACTION_CANCEL -> controller.release(0f, cancelled = true)
+            }
+        }
+        if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+            turnGesture = TurnGesture.LEFT_ALONE
+            velocityTracker?.recycle()
+            velocityTracker = null
+        }
+        return when (gesture) {
+            TurnGesture.TURNING, TurnGesture.IGNORED -> true
+            TurnGesture.WATCHING, TurnGesture.LEFT_ALONE -> super.dispatchTouchEvent(ev)
+        }
+    }
+
+    private fun windowX(ev: MotionEvent) = placeInWindow[0] + ev.x
+    private fun windowY(ev: MotionEvent) = placeInWindow[1] + ev.y
 
     fun finishActionMode() {
         activeActionMode?.finish()

@@ -22,7 +22,8 @@ class ReaderSettingsRepositoryImpl(
         readerDataStore.nightLightFlow,
         readerDataStore.autoPlaySoundFlow,
         readerDataStore.lastSelectedSoundFlow,
-        readerDataStore.soundEnabledFlow
+        readerDataStore.soundEnabledFlow,
+        readerDataStore.realisticPagesFlow
     ) { args ->
         val jsonString = args[0] as? String
         val volumeNav = args[1] as Boolean
@@ -30,6 +31,7 @@ class ReaderSettingsRepositoryImpl(
         val autoPlay = args[3] as Boolean
         val lastSoundId = args[4] as? String
         val soundEnabled = args[5] as Boolean
+        val realisticPages = args[6] as Boolean
 
         val epub = if (jsonString != null) {
             try {
@@ -42,7 +44,15 @@ class ReaderSettingsRepositoryImpl(
             ReaderDefaults.getPreferences()
         }
         val lastSound = BackgroundSound.fromId(lastSoundId)
-        ReaderSettings(epub, volumeNav, nightLight, autoPlay, lastSound, soundEnabled)
+        ReaderSettings(
+            epub = epub,
+            realisticPages = realisticPages,
+            volumeNavigation = volumeNav,
+            nightLight = nightLight,
+            autoPlaySound = autoPlay,
+            lastSelectedSound = lastSound,
+            soundEnabled = soundEnabled
+        )
     }
 
     override suspend fun saveEpubPreferences(preferences: EpubPreferences) {
@@ -52,6 +62,10 @@ class ReaderSettingsRepositoryImpl(
         } catch (e: Exception) {
             Timber.e(e, "Failed to serialize EpubPreferences for saving")
         }
+    }
+
+    override suspend fun saveRealisticPages(enabled: Boolean) {
+        readerDataStore.saveRealisticPages(enabled)
     }
 
     override suspend fun saveVolumeNavigation(enabled: Boolean) {

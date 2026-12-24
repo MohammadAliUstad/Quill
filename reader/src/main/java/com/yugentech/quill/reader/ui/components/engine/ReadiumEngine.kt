@@ -37,6 +37,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.yugentech.quill.reader.ui.components.highlightSheet.luminance
+import com.yugentech.quill.reader.ui.components.engine.pageturn.PageTurnController
 import com.yugentech.quill.reader.viewmodel.reader.ReaderCommand
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -81,7 +82,7 @@ private const val TOOLBAR_HEIGHT_DP = 78f
 
 @OptIn(ExperimentalReadiumApi::class)
 @Composable
-fun ReadiumEngine(
+internal fun ReadiumEngine(
     modifier: Modifier = Modifier,
     publication: Publication,
     bookId: String,
@@ -95,6 +96,7 @@ fun ReadiumEngine(
     isAiraReady: Boolean = false,
     decorations: List<Decoration> = emptyList(),
     commands: Flow<ReaderCommand>? = null,
+    pageTurn: PageTurnController? = null,
     onTap: () -> Unit,
     onAskAira: (String, Locator?) -> Unit = { _, _ -> },
     onSelectionAction: (Locator) -> Unit = {},
@@ -222,6 +224,7 @@ fun ReadiumEngine(
             fragmentTag = fragmentTag,
             initialLocation = initialLocation,
             preferences = preferences,
+            pageTurn = pageTurn,
             isPro = isPro,
             isAiraReady = isAiraReady,
             onAskAira = { text, locator ->
@@ -257,6 +260,7 @@ fun ReadiumEngine(
             },
             onNavigatorReady = { nav ->
                 navigator = nav
+                pageTurn?.navigator = nav
 
                 (nav as? DecorableNavigator)?.addDecorationListener(
                     "user_highlights",
@@ -358,9 +362,11 @@ fun ReadiumEngine(
     LaunchedEffect(commands, navigator) {
         val nav = navigator ?: return@LaunchedEffect
         commands?.collect { command ->
-            when (command) {
-                ReaderCommand.NextPage -> nav.goForward(animated = true)
-                ReaderCommand.PreviousPage -> nav.goBackward(animated = true)
+            val forward = command == ReaderCommand.NextPage
+            when {
+                pageTurn?.enabled == true -> pageTurn.turn(forward)
+                forward -> nav.goForward(animated = true)
+                else -> nav.goBackward(animated = true)
             }
         }
     }

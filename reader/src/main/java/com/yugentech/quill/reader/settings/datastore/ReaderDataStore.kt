@@ -14,6 +14,7 @@ class ReaderDataStore(
 
     companion object {
         private val EPUB_PREFS_KEY = stringPreferencesKey("epub_prefs_json")
+        private val REALISTIC_PAGES_KEY = booleanPreferencesKey("realistic_pages")
         private val VOLUME_NAV_KEY = booleanPreferencesKey("volume_navigation")
         private val NIGHT_LIGHT_KEY = booleanPreferencesKey("night_light")
         private val AUTO_PLAY_SOUND_KEY = booleanPreferencesKey("auto_play_sound")
@@ -22,6 +23,7 @@ class ReaderDataStore(
     }
 
     val preferencesJsonFlow: Flow<String?> = dataStore.data.map { it[EPUB_PREFS_KEY] }
+    val realisticPagesFlow: Flow<Boolean> = dataStore.data.map { it[REALISTIC_PAGES_KEY] ?: false }
     val volumeNavFlow: Flow<Boolean> = dataStore.data.map { it[VOLUME_NAV_KEY] ?: false }
     val nightLightFlow: Flow<Boolean> = dataStore.data.map { it[NIGHT_LIGHT_KEY] ?: false }
     val autoPlaySoundFlow: Flow<Boolean> = dataStore.data.map { it[AUTO_PLAY_SOUND_KEY] ?: false }
@@ -30,6 +32,10 @@ class ReaderDataStore(
 
     suspend fun savePreferencesJson(jsonString: String) {
         dataStore.edit { prefs -> prefs[EPUB_PREFS_KEY] = jsonString }
+    }
+
+    suspend fun saveRealisticPages(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[REALISTIC_PAGES_KEY] = enabled }
     }
 
     suspend fun saveVolumeNav(enabled: Boolean) {

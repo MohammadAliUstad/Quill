@@ -8,6 +8,7 @@ import org.readium.r2.navigator.epub.EpubPreferences
 interface ReaderSettingsRepository {
     val readerSettings: Flow<ReaderSettings>
     suspend fun saveEpubPreferences(preferences: EpubPreferences)
+    suspend fun saveRealisticPages(enabled: Boolean)
     suspend fun saveVolumeNavigation(enabled: Boolean)
     suspend fun saveNightLight(enabled: Boolean)
     suspend fun saveAutoPlaySound(enabled: Boolean)

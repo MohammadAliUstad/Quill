@@ -248,6 +248,12 @@ class ReaderViewModel(
         }
     }
 
+    fun updateRealisticPages(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.saveRealisticPages(enabled)
+        }
+    }
+
     fun updateVolumeNavigation(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.saveVolumeNavigation(enabled)

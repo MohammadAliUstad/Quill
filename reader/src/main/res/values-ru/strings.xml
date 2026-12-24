@@ -83,6 +83,7 @@
     <string name="reader_display_settings_subtitle">Размер текста, макет и внешний вид</string>
     <string name="reader_reading_mode">Режим чтения</string>
     <string name="reader_paged">Постранично</string>
+    <string name="reader_realistic">Как в книге</string>
     <string name="reader_scroll">Прокрутка</string>
     <string name="reader_theme">Тема</string>
     <string name="reader_font_family">Шрифт</string>

@@ -78,6 +78,7 @@
     <string name="reader_display_settings_subtitle">Personnalisez la taille du texte, la mise en page et l\'apparence</string>
     <string name="reader_reading_mode">Mode de lecture</string>
     <string name="reader_paged">Pages</string>
+    <string name="reader_realistic">Réaliste</string>
     <string name="reader_scroll">Défilement</string>
     <string name="reader_theme">Thème</string>
     <string name="reader_font_family">Police</string>

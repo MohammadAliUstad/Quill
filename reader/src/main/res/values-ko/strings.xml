@@ -78,6 +78,7 @@
     <string name="reader_display_settings_subtitle">글자 크기, 레이아웃, 모양을 원하는 대로 바꾸세요</string>
     <string name="reader_reading_mode">읽기 모드</string>
     <string name="reader_paged">페이지</string>
+    <string name="reader_realistic">실제처럼</string>
     <string name="reader_scroll">스크롤</string>
     <string name="reader_theme">테마</string>
     <string name="reader_font_family">글꼴</string>

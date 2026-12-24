@@ -78,6 +78,7 @@
     <string name="reader_display_settings_subtitle">自定义文字大小、版式和外观</string>
     <string name="reader_reading_mode">阅读模式</string>
     <string name="reader_paged">翻页</string>
+    <string name="reader_realistic">仿真</string>
     <string name="reader_scroll">滚动</string>
     <string name="reader_theme">主题</string>
     <string name="reader_font_family">字体</string>

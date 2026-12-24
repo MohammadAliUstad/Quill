@@ -25,18 +25,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import com.yugentech.quill.reader.sound.model.BackgroundSound
 import com.yugentech.quill.reader.ui.components.highlightSheet.HighlightSheet
@@ -44,6 +49,8 @@ import com.yugentech.quill.reader.viewmodel.quick.QuickViewModel
 import com.yugentech.quill.reader.settings.model.ReaderSettings
 import com.yugentech.quill.reader.ui.components.engine.ReaderDefaults
 import com.yugentech.quill.reader.ui.components.engine.ReadiumEngine
+import com.yugentech.quill.reader.ui.components.engine.pageturn.PageCurlView
+import com.yugentech.quill.reader.ui.components.engine.pageturn.PageTurnController
 import com.yugentech.quill.reader.ui.components.overlay.ReaderAction
 import com.yugentech.quill.reader.ui.components.overlay.ReaderMenuOverlay
 import com.yugentech.quill.reader.ui.components.settingsSheet.SettingsSheet
@@ -58,6 +65,8 @@ import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator
+import org.readium.r2.shared.publication.epub.EpubLayout
+import org.readium.r2.shared.publication.presentation.presentation
 import com.yugentech.quill.reader.R
 import androidx.compose.ui.res.stringResource
 
@@ -214,6 +223,20 @@ private fun ReaderSuccess(
         label = "ReaderBg"
     )
 
+    // Books with fixed pages (comics, picture books) keep sliding: theirs can be zoomed into
+    val realisticPages = preferences.realisticPages && !engineScrollMode &&
+        state.publication.metadata.presentation.layout != EpubLayout.FIXED
+    val turnScope = rememberCoroutineScope()
+    val pageTurn = remember(state.publication) {
+        PageTurnController(turnScope, state.publication.readingOrder)
+    }
+    SideEffect {
+        pageTurn.enabled = realisticPages
+        pageTurn.paperColor = targetBgColor.toArgb()
+        screenState.returnsToChapterPlace = !realisticPages
+    }
+    DisposableEffect(pageTurn) { onDispose { pageTurn.release() } }
+
     // acknowledgedBgColor is updated after a delay; while it differs from targetBgColor the
     // overlay is active. Because the comparison is done IN composition (not in a LaunchedEffect)
     // the overlay becomes visible in the SAME frame where the colour changes — eliminating
@@ -255,6 +278,7 @@ private fun ReaderSuccess(
                 allPositions = state.allPositions,
                 preferences = preferences.epub.copy(scroll = engineScrollMode),
                 commands = viewModel.commands,
+                pageTurn = pageTurn,
                 isPro = isPro,
                 isAiraReady = isReady,
                 decorations = activeDecorations,
@@ -278,6 +302,18 @@ private fun ReaderSuccess(
                     onLocatorChange(newLocator)
                 }
             )
+
+            // Over the whole screen, not just the text, so that a page turns margins and all
+            if (realisticPages) {
+                AndroidView(
+                    factory = { PageCurlView(it).also { view -> pageTurn.curlView = view } },
+                    onRelease = { view ->
+                        if (pageTurn.curlView === view) pageTurn.curlView = null
+                        view.release()
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
 
         // Night light overlay
@@ -461,6 +497,7 @@ private fun ReaderSuccess(
             onPreferencesChange = {
                 onPreferencesChange(it.copy(publisherStyles = false))
             },
+            onRealisticPagesChange = { viewModel.updateRealisticPages(it) },
             onVolumeNavigationChange = { viewModel.updateVolumeNavigation(it) },
             onNightLightChange = { viewModel.updateNightLight(it) },
             onDismiss = { screenState.showSettingsSheet = false }

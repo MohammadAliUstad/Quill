@@ -90,6 +90,7 @@ import androidx.compose.ui.res.stringResource
 fun SettingsSheet(
     preferences: ReaderSettings,
     onPreferencesChange: (EpubPreferences) -> Unit,
+    onRealisticPagesChange: (Boolean) -> Unit,
     onVolumeNavigationChange: (Boolean) -> Unit,
     onNightLightChange: (Boolean) -> Unit,
     onDismiss: () -> Unit
@@ -226,28 +227,43 @@ fun SettingsSheet(
                         }
                     }
 
-                    // READING MODE (Paged vs Scroll)
+                    // READING MODE (Paged, Realistic or Scroll)
                     item {
                         Column(modifier = Modifier.graphicsLayer { alpha = nonSliderAlpha }) {
                             SectionLabel(text = stringResource(R.string.reader_reading_mode))
                             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                                 val isScroll = epub.scroll ?: false
+                                val isRealistic = !isScroll && preferences.realisticPages
+                                // Without the check mark: with three modes, the longer names need the room
                                 SegmentedButton(
-                                    selected = !isScroll,
+                                    selected = !isScroll && !isRealistic,
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                        onRealisticPagesChange(false)
                                         onPreferencesChange(epub.copy(scroll = false))
                                     },
-                                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                                ) { Text(stringResource(R.string.reader_paged)) }
+                                    icon = {},
+                                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3)
+                                ) { Text(stringResource(R.string.reader_paged), maxLines = 1) }
+                                SegmentedButton(
+                                    selected = isRealistic,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                        onRealisticPagesChange(true)
+                                        onPreferencesChange(epub.copy(scroll = false))
+                                    },
+                                    icon = {},
+                                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3)
+                                ) { Text(stringResource(R.string.reader_realistic), maxLines = 1) }
                                 SegmentedButton(
                                     selected = isScroll,
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                         onPreferencesChange(epub.copy(scroll = true))
                                     },
-                                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-                                ) { Text(stringResource(R.string.reader_scroll)) }
+                                    icon = {},
+                                    shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3)
+                                ) { Text(stringResource(R.string.reader_scroll), maxLines = 1) }
                             }
                         }
                     }
@@ -520,6 +536,7 @@ fun SettingsSheet(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         onPreferencesChange(ReaderDefaults.getPreferences())
+                        onRealisticPagesChange(false)
                         onVolumeNavigationChange(false)
                         onNightLightChange(false)
                         showResetDialog = false

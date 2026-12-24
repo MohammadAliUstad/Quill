@@ -36,6 +36,12 @@ class ReaderScreenState(
     private var previousHref by mutableStateOf<String?>(null)
     var isHandlingAutoJump by mutableStateOf(false)
     var isExplicitJump by mutableStateOf(false)
+
+    /**
+     * Whether coming back to a chapter goes to the place it was left at. Not with realistic pages:
+     * the page before a chapter's first is the last of the one before, as in a printed book.
+     */
+    var returnsToChapterPlace = true
     var targetLocator by mutableStateOf<Locator?>(null)
 
     private val currentChapterIndex: Int
@@ -113,7 +119,7 @@ class ReaderScreenState(
             return
         }
 
-        if (previousHref != null && previousHref != currentHref) {
+        if (returnsToChapterPlace && previousHref != null && previousHref != currentHref) {
             val savedLocator = chapterProgressMap[currentHref]
             if (savedLocator != null) {
                 val currentProg = newLocator.locations.progression ?: 0.0

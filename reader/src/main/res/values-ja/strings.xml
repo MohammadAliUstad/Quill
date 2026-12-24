@@ -78,6 +78,7 @@
     <string name="reader_display_settings_subtitle">文字サイズ、レイアウト、見た目をカスタマイズ</string>
     <string name="reader_reading_mode">読書モード</string>
     <string name="reader_paged">ページ</string>
+    <string name="reader_realistic">リアル</string>
     <string name="reader_scroll">スクロール</string>
     <string name="reader_theme">テーマ</string>
     <string name="reader_font_family">フォント</string>

@@ -12,6 +12,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentActivity
+import com.yugentech.quill.reader.ui.components.engine.pageturn.PageTurnController
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.shared.ExperimentalReadiumApi
@@ -20,12 +21,13 @@ import org.readium.r2.shared.publication.Publication
 
 @OptIn(ExperimentalReadiumApi::class)
 @Composable
-fun ReadiumFragmentHost(
+internal fun ReadiumFragmentHost(
     modifier: Modifier = Modifier,
     publication: Publication,
     fragmentTag: String,
     initialLocation: Locator?,
     preferences: EpubPreferences,
+    pageTurn: PageTurnController? = null,
     onTap: () -> Unit,
     isPro: Boolean = false,
     isAiraReady: Boolean = false,
@@ -62,6 +64,7 @@ fun ReadiumFragmentHost(
                     this.isAiraReady = currentIsAiraReady
                     this.onSelectionChanged = currentOnSelectionChanged
                     this.scrollMode = preferences.scroll == true
+                    this.pageTurn = pageTurn
 
                     ViewCompat.setOnApplyWindowInsetsListener(this) { _, _ -> WindowInsetsCompat.CONSUMED }
 
@@ -90,6 +93,7 @@ fun ReadiumFragmentHost(
                 view.isPro = currentIsPro
                 view.isAiraReady = currentIsAiraReady
                 view.scrollMode = preferences.scroll == true
+                view.pageTurn = pageTurn
                 view.onAskAira = currentOnAskAira
                 view.onHighlightRequest = currentOnHighlightRequest
                 view.onSelectionStarted = currentOnSelectionStarted

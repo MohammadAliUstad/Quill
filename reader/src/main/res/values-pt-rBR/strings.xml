@@ -78,6 +78,7 @@
     <string name="reader_display_settings_subtitle">Personalize o tamanho do texto, o layout e a aparência</string>
     <string name="reader_reading_mode">Modo de leitura</string>
     <string name="reader_paged">Paginado</string>
+    <string name="reader_realistic">Realista</string>
     <string name="reader_scroll">Rolagem</string>
     <string name="reader_theme">Tema</string>
     <string name="reader_font_family">Fonte</string>

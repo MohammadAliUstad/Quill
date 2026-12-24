@@ -1,0 +1,393 @@
+package com.yugentech.quill.reader.ui.components.engine.pageturn
+
+import android.animation.ValueAnimator
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
+import android.webkit.WebView
+import androidx.core.animation.doOnEnd
+import androidx.core.graphics.createBitmap
+import androidx.core.view.isVisible
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import org.readium.r2.navigator.epub.EpubNavigatorFragment
+import org.readium.r2.navigator.preferences.ReadingProgression
+import org.readium.r2.shared.ExperimentalReadiumApi
+import org.readium.r2.shared.publication.Link
+import timber.log.Timber
+import kotlin.coroutines.resume
+import kotlin.math.abs
+import kotlin.math.exp
+
+/** How long the book gets to show its next page. Into a chapter that's still loading takes longest. */
+private const val ARRIVAL_TIMEOUT_MS = 1500L
+
+/** How long the web view gets to draw a page it has just moved to. */
+private const val DRAWN_TIMEOUT_MS = 300L
+
+/** How quickly the page catches up with the finger, in ms. Smooths out uneven touch events. */
+private const val FOLLOW_MS = 28f
+
+/** A flick at least this fast (dp per second) turns the page however short it was. */
+private const val FLING_DP = 350f
+
+/**
+ * Turns the book's pages like paper.
+ *
+ * Readium can only show one page at a time, so a turn works on a picture of it: the page is copied,
+ * the copy is laid over the book, and the book moves to the next page unseen beneath it. The copy is
+ * then peeled away. Turning back does the reverse: the book moves to the previous page, and a copy
+ * of that one is laid down over a copy of the page being left. Either way the book is already where
+ * the turn leads, and only has to move again if the turn is let go halfway.
+ *
+ * @param chapters the book's reading order
+ */
+@OptIn(ExperimentalReadiumApi::class)
+internal class PageTurnController(
+    private val scope: CoroutineScope,
+    private val chapters: List<Link>
+) {
+
+    enum class Start {
+        /** The page is turning, and follows [drag] until [release]. */
+        TURNING,
+
+        /** A turn is under way that can't be taken over: the gesture does nothing. */
+        BUSY,
+
+        /** There's nothing to turn to, or no way to draw it: the gesture is Readium's. */
+        UNAVAILABLE
+    }
+
+    private class Turn(val forward: Boolean, val grabX: Float, val gain: Float) {
+        var travel = 0f
+        var targetTravel = 0f
+        var grip = 0f
+        var targetGrip = 0f
+
+        /** Set once the finger is up: whether the page goes over or falls back. */
+        var completes: Boolean? = null
+        var velocity = 0f
+        var settling = false
+    }
+
+    var enabled = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (!value) {
+                interrupt()
+                pageCopy = null
+                underCopy = null
+            }
+        }
+
+    var paperColor: Int = Color.BLACK
+    var navigator: EpubNavigatorFragment? = null
+
+    /** The view holding Readium's navigator. */
+    var book: ViewGroup? = null
+
+    var curlView: PageCurlView? = null
+        set(value) {
+            field = value
+            value?.onInterrupted = ::interrupt
+        }
+
+    private var turn: Turn? = null
+    private var job: Job? = null
+    private var animator: ValueAnimator? = null
+
+    /** The book is moving back to the page of a turn that was let go. */
+    private var returning = false
+
+    private var pageCopy: Bitmap? = null
+    private var underCopy: Bitmap? = null
+
+    private val rightToLeft: Boolean
+        get() = navigator?.settings?.value?.readingProgression == ReadingProgression.RTL
+
+    private val width get() = curlView?.width?.toFloat() ?: 0f
+    private val height get() = curlView?.height?.toFloat() ?: 0f
+    private val fullTravel get() = CurlGeometry.fullTravel(width)
+
+    /** @param towardLeft whether the finger is moving to the left, from ([x], [y]) in the window */
+    fun start(towardLeft: Boolean, x: Float, y: Float): Start =
+        begin(forward = towardLeft != rightToLeft, x = x, y = y)
+
+    /** Turns the page without a finger on it, as for the volume keys. */
+    fun turn(forward: Boolean) {
+        val view = curlView
+        val edge = if (forward != rightToLeft) width else 0f
+        val started = if (view == null) Start.UNAVAILABLE else begin(forward, edge, height * 0.68f)
+        when (started) {
+            Start.TURNING -> this.turn?.completes = true
+            Start.BUSY -> Unit
+            Start.UNAVAILABLE -> navigator?.let { if (forward) it.goForward(true) else it.goBackward(true) }
+        }
+    }
+
+    private fun begin(forward: Boolean, x: Float, y: Float): Start {
+        val view = curlView
+        val nav = navigator
+        val pages = book
+        if (!enabled || view == null || nav == null || pages == null || !view.isReady || width <= 0f) {
+            return Start.UNAVAILABLE
+        }
+        if (returning) return Start.BUSY
+        turn?.let {
+            // The last page is still settling. It's as good as turned: finish it and go on
+            if (!it.settling || it.completes != true) return Start.BUSY
+            finish()
+        }
+        val web = currentWebView() ?: return Start.UNAVAILABLE
+        if (!hasPage(web, nav, forward)) return Start.UNAVAILABLE
+
+        val fromSpine = if (rightToLeft) width - x else x
+        val new = Turn(
+            forward = forward,
+            grabX = x,
+            // Held near its edge the page keeps under the finger. From further in there's less room
+            // to pull it across, so it moves a little faster than the finger does
+            gain = if (forward) (width / fromSpine.coerceAtLeast(1f)).coerceIn(1f, 1.6f) else 2f
+        )
+        new.targetGrip = gripAt(y)
+        new.grip = new.targetGrip
+        new.travel = if (forward) 0f else fullTravel
+        new.targetTravel = new.travel
+        turn = new
+        job = scope.launch { run(new, web, nav, view, pages) }
+        return Start.TURNING
+    }
+
+    fun drag(x: Float, y: Float) {
+        val turn = turn ?: return
+        if (turn.completes != null) return
+        // How far the finger has moved toward the spine
+        val pulled = if (rightToLeft) x - turn.grabX else turn.grabX - x
+        val start = if (turn.forward) 0f else fullTravel
+        turn.targetTravel = (start + pulled * turn.gain).coerceIn(0f, fullTravel)
+        turn.targetGrip = gripAt(y)
+    }
+
+    /** @param velocityX the finger's speed as it was lifted, in pixels per second */
+    fun release(velocityX: Float, cancelled: Boolean = false) {
+        val turn = turn ?: return
+        if (turn.completes != null) return
+        val density = book?.resources?.displayMetrics?.density ?: 1f
+        // Positive in the direction the page is being turned
+        val towardSpine = if (rightToLeft) velocityX else -velocityX
+        val speed = if (turn.forward) towardSpine else -towardSpine
+        val done = if (turn.forward) turn.targetTravel else fullTravel - turn.targetTravel
+        turn.velocity = abs(velocityX) * turn.gain
+        turn.completes = when {
+            cancelled -> false
+            speed > FLING_DP * density -> true
+            speed < -FLING_DP * density -> false
+            else -> done > width * 0.6f
+        }
+    }
+
+    private suspend fun run(
+        turn: Turn,
+        web: WebView,
+        nav: EpubNavigatorFragment,
+        view: PageCurlView,
+        pages: ViewGroup
+    ) {
+        val leaving = copyOf(pages, view, pageCopy).also { pageCopy = it }
+        // A page lying flat, looking just like the one it covers
+        view.show(leaving, null, frame(0f, 0f, hasUnder = false))
+
+        if (!move(nav, web, turn.forward)) {
+            Timber.w("The book didn't move to its next page")
+            finish()
+            return
+        }
+
+        if (!turn.forward) {
+            val arriving = copyOf(pages, view, underCopy).also { underCopy = it }
+            view.show(arriving, leaving, frame(turn.travel, turn.grip, hasUnder = true))
+        }
+
+        var last = 0L
+        while (turn.completes == null) {
+            val now = awaitFrame()
+            val elapsed = if (last == 0L) 16f else (now - last) / 1_000_000f
+            last = now
+            val share = 1f - exp(-elapsed / FOLLOW_MS)
+            turn.travel += (turn.targetTravel - turn.travel) * share
+            turn.grip += (turn.targetGrip - turn.grip) * share * 0.5f
+            view.draw(frame(turn.travel, turn.grip, hasUnder = !turn.forward))
+        }
+
+        val completes = turn.completes == true
+        turn.settling = true
+        settle(turn, view, to = if (turn.forward == completes) fullTravel else 0f)
+        if (!completes) goBack(turn, nav)
+        finish()
+    }
+
+    /** Lets the page fall the rest of the way. */
+    private suspend fun settle(turn: Turn, view: PageCurlView, to: Float) {
+        val from = turn.travel
+        val distance = abs(to - from)
+        if (distance < 1f) return
+        val untouched = turn.velocity == 0f && distance > fullTravel * 0.9f
+        // Left at the finger's speed, but never so fast that the turn can't be seen, nor sluggish
+        val time = when {
+            untouched -> 620L
+            turn.velocity > 0f -> (distance / turn.velocity * 1600f).toLong().coerceIn(260L, 520L)
+            else -> 420L
+        }
+        suspendCancellableCoroutine { continuation ->
+            val animation = ValueAnimator.ofFloat(from, to).apply {
+                duration = time
+                interpolator =
+                    if (untouched) PathInterpolator(0.35f, 0f, 0.25f, 1f) else DecelerateInterpolator(1.4f)
+                addUpdateListener {
+                    turn.travel = it.animatedValue as Float
+                    view.draw(frame(turn.travel, turn.grip, hasUnder = !turn.forward))
+                }
+                doOnEnd { if (continuation.isActive) continuation.resume(Unit) }
+            }
+            animator = animation
+            continuation.invokeOnCancellation { animation.cancel() }
+            animation.start()
+        }
+        animator = null
+    }
+
+    /** Moves the book back to the page the turn began on, still hidden under its copy. */
+    private suspend fun goBack(turn: Turn, nav: EpubNavigatorFragment) {
+        returning = true
+        try {
+            currentWebView()?.let { move(nav, it, !turn.forward) }
+        } finally {
+            returning = false
+        }
+    }
+
+    private fun finish() {
+        turn = null
+        val running = job
+        job = null
+        curlView?.clear()
+        running?.cancel()
+    }
+
+    /** Drops a turn that can't go on, making sure the book is on the page it should be on. */
+    private fun interrupt() {
+        val turn = turn ?: return
+        val undo = turn.completes == false && !returning && turn.settling
+        finish()
+        if (undo) navigator?.let { if (turn.forward) it.goBackward(false) else it.goForward(false) }
+    }
+
+    fun release() {
+        turn = null
+        job?.cancel()
+        job = null
+        animator?.cancel()
+        navigator = null
+        book = null
+        pageCopy = null
+        underCopy = null
+    }
+
+    // ── The book ──────────────────────────────────────────────────────────────────────────────
+
+    /** Goes one page on or back, and waits until the new page is drawn. False if it never came. */
+    private suspend fun move(nav: EpubNavigatorFragment, from: WebView, forward: Boolean): Boolean {
+        val scroll = from.scrollX
+        if (forward) nav.goForward(animated = false) else nav.goBackward(animated = false)
+
+        val arrived = withTimeoutOrNull(ARRIVAL_TIMEOUT_MS) {
+            var web = currentWebView()
+            while (web == null || !web.isVisible || (web === from && web.scrollX == scroll)) {
+                awaitFrame()
+                web = currentWebView()
+            }
+            web
+        } ?: return false
+
+        withTimeoutOrNull(DRAWN_TIMEOUT_MS) {
+            suspendCancellableCoroutine { continuation ->
+                arrived.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+                    override fun onComplete(requestId: Long) {
+                        if (continuation.isActive) continuation.resume(Unit)
+                    }
+                })
+            }
+        }
+        // What's ready to be drawn is on the screen a frame later
+        awaitFrame()
+        awaitFrame()
+        return true
+    }
+
+    /** Whether there's a page after (or before) this one, in this chapter or the next. */
+    private fun hasPage(web: WebView, nav: EpubNavigatorFragment, forward: Boolean): Boolean {
+        if (web.canScrollHorizontally(if (forward != rightToLeft) 1 else -1)) return true
+        val current = nav.currentLocator.value.href.toString().substringBefore("#")
+        val edge = if (forward) chapters.lastOrNull() else chapters.firstOrNull()
+        return edge != null && edge.href.toString().substringBefore("#") != current
+    }
+
+    /** Readium keeps the chapters on either side loaded too: the one being read is in the middle. */
+    private fun currentWebView(): WebView? {
+        val pages = book ?: return null
+        val place = IntArray(2)
+        pages.getLocationInWindow(place)
+        val middle = place[0] + pages.width / 2
+
+        fun find(view: View): WebView? {
+            if (view is WebView) {
+                view.getLocationInWindow(place)
+                return view.takeIf { it.width > 0 && middle >= place[0] && middle < place[0] + it.width }
+            }
+            if (view is ViewGroup) {
+                for (i in 0 until view.childCount) find(view.getChildAt(i))?.let { return it }
+            }
+            return null
+        }
+        return find(pages)
+    }
+
+    // ── The picture ───────────────────────────────────────────────────────────────────────────
+
+    /** Copies the page as it is now, margins included, so that the whole screen turns as one. */
+    private fun copyOf(pages: ViewGroup, view: PageCurlView, reuse: Bitmap?): Bitmap {
+        val bitmap = reuse?.takeIf { it.width == view.width && it.height == view.height }
+            ?: createBitmap(view.width, view.height)
+        val at = IntArray(2)
+        val origin = IntArray(2)
+        pages.getLocationInWindow(at)
+        view.getLocationInWindow(origin)
+        Canvas(bitmap).apply {
+            drawColor(paperColor or Color.BLACK)
+            translate((at[0] - origin[0]).toFloat(), (at[1] - origin[1]).toFloat())
+            clipRect(0, 0, pages.width, pages.height)
+            pages.draw(this)
+        }
+        return bitmap
+    }
+
+    private fun gripAt(y: Float): Float =
+        if (height <= 0f) 0f else ((y / height - 0.5f) * 2f).coerceIn(-1f, 1f)
+
+    private fun frame(travel: Float, grip: Float, hasUnder: Boolean) = CurlFrame(
+        geometry = CurlGeometry.of(width, height, travel, grip),
+        paperColor = paperColor,
+        hasUnder = hasUnder,
+        mirrored = rightToLeft
+    )
+}
