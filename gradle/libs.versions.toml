@@ -52,6 +52,8 @@ onnxruntimeAndroid = "1.24.3"
 timber = "5.0.1"
 reorderable = "3.0.0"
 haze = "1.7.2"
+# Liquid glass (Android 13+); Haze is the frosted glass everywhere else
+backdrop = "1.0.6"
 junit = "4.13.2"
 mockk = "1.14.9"
 
@@ -111,6 +113,7 @@ desugar_jdk_libs = { module = "com.android.tools:desugar_jdk_libs", version.ref 
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
+backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 

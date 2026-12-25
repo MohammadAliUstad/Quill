@@ -1,5 +1,7 @@
 package com.yugentech.quill.reader.ui.components.engine
 
+import com.yugentech.theme.glass.glass
+import com.yugentech.theme.glass.GlassSource
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -44,17 +46,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.chrisbanes.haze.HazeDefaults
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
 import com.yugentech.quill.reader.R
 import androidx.compose.ui.res.stringResource
+
+private val ToolbarShape = RoundedCornerShape(28.dp)
 
 @Composable
 fun SelectionToolbar(
     selectionInfo: SelectionInfo,
     isAiraReady: Boolean,
-    hazeState: HazeState,
+    glass: GlassSource,
     readerBgIsLight: Boolean = false,
     onHighlight: () -> Unit,
     onAskAira: (String) -> Unit,
@@ -67,27 +68,19 @@ fun SelectionToolbar(
 
     // On light ebook backgrounds the frosted glass blurs to near-white and disappears.
     // Use a more opaque, slightly darker surface so the toolbar stays readable on any theme.
-    val hazeBackgroundColor = if (readerBgIsLight) {
+    val tint = if (readerBgIsLight) {
         MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
     } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.3f)
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f)
     }
 
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = ToolbarShape,
         color = Color.Transparent,
         modifier = modifier
             .padding(horizontal = 24.dp)
             .widthIn(max = 360.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .hazeEffect(
-                state = hazeState,
-                style = HazeDefaults.style(
-                    backgroundColor = hazeBackgroundColor,
-                    blurRadius = 14.dp,
-                    noiseFactor = 0.05f
-                )
-            )
+            .glass(source = glass, shape = ToolbarShape, tint = tint)
     ) {
         Row(
             modifier = Modifier

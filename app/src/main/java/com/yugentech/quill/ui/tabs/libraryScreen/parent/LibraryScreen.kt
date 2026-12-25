@@ -54,7 +54,7 @@ import com.yugentech.quill.R
 import com.yugentech.quill.database.mapper.toBook
 import com.yugentech.quill.database.model.Book
 import com.yugentech.quill.library.viewmodel.LibraryViewModel
-import com.yugentech.quill.ui.common.components.rememberSmoothScrimBrush
+import com.yugentech.theme.layout.rememberSmoothScrimBrush
 import com.yugentech.quill.ui.tabs.libraryScreen.components.BookRow
 import com.yugentech.quill.ui.tabs.libraryScreen.components.HistoryCarousel
 import com.yugentech.quill.ui.tabs.libraryScreen.components.LastReadBookCard

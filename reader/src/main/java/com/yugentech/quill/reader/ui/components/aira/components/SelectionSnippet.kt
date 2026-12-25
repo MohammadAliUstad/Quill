@@ -1,27 +1,20 @@
 package com.yugentech.quill.reader.ui.components.aira.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import com.yugentech.quill.reader.ui.common.rememberBookFont
+import com.yugentech.quill.reader.ui.common.LITERATA_ASSET
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yugentech.quill.reader.R
 import androidx.compose.ui.res.stringResource
 
@@ -41,7 +34,6 @@ fun SelectionSnippet(
     text: String,
     modifier: Modifier = Modifier
 ) {
-    val primary = MaterialTheme.colorScheme.primary
     val displayText = text
         .replace("\\n", " ")
         .replace("\\r", " ")
@@ -49,48 +41,28 @@ fun SelectionSnippet(
         .trim()
         .replace(Regex("\\s+"), " ")
 
-    Row(
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp)
-            .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(12.dp))
-            .background(primary.copy(alpha = 0.06f))
+            .padding(start = 28.dp, end = 28.dp, top = 8.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .width(3.dp)
-                .fillMaxHeight()
-                .background(
-                    color = primary.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp)
-                )
+        Text(
+            text = stringResource(selectionLabel(displayText)),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Normal,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
         )
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-        ) {
-            Text(
-                text = stringResource(selectionLabel(displayText)),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.3.sp
-                ),
-                color = primary.copy(alpha = 0.75f)
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = displayText,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontStyle = FontStyle.Italic,
-                    lineHeight = 19.sp
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = "\u201C$displayText\u201D",
+            style = MaterialTheme.typography.bodyLarge,
+            fontFamily = rememberBookFont(LITERATA_ASSET),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

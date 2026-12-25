@@ -1,5 +1,6 @@
 package com.yugentech.quill.reader.ui.parent
 
+import com.yugentech.theme.glass.rememberFrostedGlassSource
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.displayCutout
@@ -226,6 +227,9 @@ private fun ReaderSuccess(
     // Books with fixed pages (comics, picture books) keep sliding: theirs can be zoomed into
     val realisticPages = preferences.realisticPages && !engineScrollMode &&
         state.publication.metadata.presentation.layout != EpubLayout.FIXED
+    // The controls and the selection toolbar are frosted glass over the page
+    val glass = rememberFrostedGlassSource()
+
     val turnScope = rememberCoroutineScope()
     val pageTurn = remember(state.publication) {
         PageTurnController(turnScope, state.publication.readingOrder)
@@ -268,6 +272,7 @@ private fun ReaderSuccess(
 
         Box(modifier = Modifier.fillMaxSize().alpha(readerAlpha)) {
             ReadiumEngine(
+                glass = glass,
                 modifier = engineModifier,
                 publication = state.publication,
                 bookId = state.bookId,
@@ -328,6 +333,8 @@ private fun ReaderSuccess(
 
         ReaderMenuOverlay(
             modifier = Modifier.zIndex(1f),
+            glass = glass,
+            pageColor = targetBgColor,
             isPro = isPro,
             isVisible = screenState.isMenuVisible || screenState.showAiraPeek,
             showBottomControls = !screenState.showAiraPeek,

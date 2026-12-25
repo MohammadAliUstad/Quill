@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.config.category.parent
 
+import com.yugentech.theme.glass.GlassScaffold
+import com.yugentech.theme.glass.GlassIconButton
 import com.yugentech.theme.layout.readableSidePadding
 import com.yugentech.theme.layout.AdaptiveLargeTopAppBar
 import com.yugentech.quill.ui.common.components.EmptyState
@@ -28,9 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -87,7 +87,7 @@ fun CategoryScreen(
         selectedCategory = null
     }
 
-    Scaffold(
+    GlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             AdaptiveLargeTopAppBar(
@@ -102,7 +102,7 @@ fun CategoryScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(
+                    GlassIconButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                             onBack()

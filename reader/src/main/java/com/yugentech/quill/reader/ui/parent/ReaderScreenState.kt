@@ -52,6 +52,12 @@ class ReaderScreenState(
                 .coerceAtLeast(0)
         }
 
+    private val chapterStarts: List<Float> =
+        allPositions
+            .mapIndexed { index, position -> position.href.toString() to index }
+            .distinctBy { it.first }
+            .map { (_, index) -> index / (allPositions.size - 1).coerceAtLeast(1).toFloat() }
+
     private val displayTitle: String
         get() = currentLocator?.title ?: publication.metadata.title ?: ReaderStrings.get(R.string.reader_chapter)
 
@@ -74,6 +80,7 @@ class ReaderScreenState(
             progress = (currentLocator?.locations?.totalProgression ?: 0.0).toFloat(),
             totalPages = totalPages,
             currentChapterIndex = currentChapterIndex,
+            chapterStarts = chapterStarts,
             selectedText = selectedText,
             selectedTextLocator = selectedTextLocator
         )

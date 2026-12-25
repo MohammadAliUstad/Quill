@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.about.about.parent
 
+import com.yugentech.theme.glass.GlassScaffold
+import com.yugentech.theme.glass.GlassIconButton
 import com.yugentech.theme.layout.readableSidePadding
 import com.yugentech.theme.layout.AdaptiveLargeTopAppBar
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -23,9 +25,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -105,7 +105,7 @@ fun AboutScreen(
         )
     }
 
-    Scaffold(
+    GlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             AdaptiveLargeTopAppBar(
@@ -120,7 +120,7 @@ fun AboutScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = {
+                    GlassIconButton(onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                         onNavigateBack()
                     }) {
@@ -140,14 +140,13 @@ fun AboutScreen(
     ) { innerpadding ->
 
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerpadding.calculateTopPadding())
+            modifier = Modifier.fillMaxSize()
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xxs),
                 contentPadding = PaddingValues(
+                    top = innerpadding.calculateTopPadding(),
                     bottom = innerpadding.calculateBottomPadding() + 8.dp,
                     start = readableSidePadding(),
                     end = readableSidePadding()

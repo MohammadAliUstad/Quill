@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.main.components
 
+import com.yugentech.theme.glass.LocalGlassSource
+import com.yugentech.theme.glass.glass
 import com.yugentech.theme.layout.barsAndCutout
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
@@ -34,7 +36,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -105,7 +106,7 @@ private const val TurnImportingMillis = 2_400
 private const val PressedScale = 0.9f
 
 /**
- * A floating pill dock, as in Sessions and Hajime: each tab is just its animated icon, and the
+ * A floating pill dock of glass over the page ([LocalGlassSource]), as in Sessions and Hajime: each tab is just its animated icon, and the
  * selected one grows into a filled capsule that also spells out its name.
  *
  * Beside it, apart, a round + button imports the reader's own books. It's an action, not a place,
@@ -130,10 +131,11 @@ fun BottomBar(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            modifier = Modifier.height(DockHeight),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        Box(
+            modifier = Modifier
+                .height(DockHeight)
+                .glass(LocalGlassSource.current, CircleShape),
+            contentAlignment = Alignment.Center
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -195,10 +197,11 @@ fun SideBar(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
-            modifier = Modifier.width(DockHeight),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        Box(
+            modifier = Modifier
+                .width(DockHeight)
+                .glass(LocalGlassSource.current, CircleShape),
+            contentAlignment = Alignment.Center
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

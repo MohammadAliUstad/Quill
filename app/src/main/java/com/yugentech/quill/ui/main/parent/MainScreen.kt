@@ -1,5 +1,9 @@
 package com.yugentech.quill.ui.main.parent
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.yugentech.theme.glass.rememberGlassSource
+import com.yugentech.theme.glass.LocalGlassSource
+import com.yugentech.theme.glass.glassSource
 import com.yugentech.quill.ui.main.components.SideBarWidth
 import com.yugentech.quill.ui.main.components.SideBar
 import com.yugentech.theme.layout.isLandscape
@@ -64,7 +68,7 @@ import com.yugentech.quill.ui.main.components.FilePickerBottomSheet
 import com.yugentech.quill.library.importer.ImportResult
 import com.yugentech.quill.ui.main.components.ImportStatusSheet
 import com.yugentech.quill.library.viewmodel.ImportViewModel
-import com.yugentech.quill.ui.common.components.rememberSmoothBottomScrimBrush
+import com.yugentech.theme.layout.rememberSmoothBottomScrimBrush
 import com.yugentech.quill.user.viewmodel.UserViewModel
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
@@ -197,10 +201,13 @@ fun MainScreen(
     // On its side, the dock stands at the start of the window instead of along the bottom
     val hasSideBar = isLandscape()
 
+    // The dock and the floating buttons are glass over the tab's page
+    val glass = rememberGlassSource()
+
     Scaffold(
         modifier = Modifier.nestedScroll(nestedScrollConnection),
         bottomBar = {
-            if (!hasSideBar) {
+            if (!hasSideBar) CompositionLocalProvider(LocalGlassSource provides glass) {
                 BottomBar(
                     tabs = quillTabs,
                     currentTab = currentTab,
@@ -214,7 +221,7 @@ fun MainScreen(
         floatingActionButton = {
             // One button per tab, in the same spot: switching tabs scales one out as the other
             // scales in. Both shrink to their icon while the page scrolls down.
-            Box(contentAlignment = Alignment.BottomEnd) {
+            CompositionLocalProvider(LocalGlassSource provides glass) { Box(contentAlignment = Alignment.BottomEnd) {
                 // Empty library: Add Books, the same import as the dock's + button, so a new
                 // reader's first step is spelled out. Otherwise it's Continue reading.
                 ResumeFab(
@@ -245,7 +252,7 @@ fun MainScreen(
                     icon = Icons.Rounded.Category,
                     label = stringResource(R.string.discover_subjects),
                 )
-            }
+            } }
         },
     ) { innerPadding ->
         // The pages fill the window, so their backdrops run under the dock and the camera cutout,
@@ -262,6 +269,7 @@ fun MainScreen(
                     transitions.tabSwitch(forward = navigatingRight)
                 },
                 label = "TabSwitch",
+                modifier = Modifier.glassSource(glass),
             ) { tab ->
                 saveableStateHolder.SaveableStateProvider(tab) {
                     when (tab) {
@@ -323,7 +331,7 @@ fun MainScreen(
                     .background(rememberSmoothBottomScrimBrush(MaterialTheme.colorScheme.background))
             )
 
-            if (hasSideBar) {
+            if (hasSideBar) CompositionLocalProvider(LocalGlassSource provides glass) {
                 SideBar(
                     tabs = quillTabs,
                     currentTab = currentTab,

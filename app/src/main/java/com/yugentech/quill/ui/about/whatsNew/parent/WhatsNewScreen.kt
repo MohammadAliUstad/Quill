@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.about.whatsNew.parent
 
+import com.yugentech.theme.glass.GlassScaffold
+import com.yugentech.theme.glass.GlassIconButton
 import com.yugentech.theme.layout.readableSidePadding
 import com.yugentech.theme.layout.AdaptiveLargeTopAppBar
 import androidx.compose.animation.AnimatedVisibility
@@ -43,9 +45,7 @@ import androidx.compose.material.icons.filled.WavingHand
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -233,7 +233,7 @@ fun WhatsNewScreen(
     var v45Expanded by rememberSaveable { mutableStateOf(false) }
     var v4Expanded by rememberSaveable { mutableStateOf(false) }
 
-    Scaffold(
+    GlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             AdaptiveLargeTopAppBar(
@@ -248,7 +248,7 @@ fun WhatsNewScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = {
+                    GlassIconButton(onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                         onNavigateBack()
                     }) {
@@ -272,10 +272,9 @@ fun WhatsNewScreen(
         val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
 
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = scaffoldPadding.calculateTopPadding()),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
+                top = scaffoldPadding.calculateTopPadding(),
                 bottom = navBarPadding.calculateBottomPadding(),
                 start = readableSidePadding(MaterialTheme.spacing.m),
                 end = readableSidePadding(MaterialTheme.spacing.m)

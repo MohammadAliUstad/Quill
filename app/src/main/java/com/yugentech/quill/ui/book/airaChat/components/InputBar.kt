@@ -1,5 +1,8 @@
 package com.yugentech.quill.ui.book.airaChat.components
 
+import com.yugentech.theme.glass.LocalGlassSource
+import com.yugentech.theme.glass.glassTint
+import com.yugentech.theme.glass.glass
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.navigationBars
@@ -204,13 +207,20 @@ fun InputBar(
                     .weight(1f)
                     // A light circles the field while Aira is answering (loading and streaming)
                     .airaBeam(active = isStreaming)
+                    .glass(
+                        source = LocalGlassSource.current,
+                        shape = CircleShape,
+                        // Denser than the dock: there's text to read on it
+                        tint = glassTint().copy(alpha = 0.66f),
+                        blurRadius = 8.dp
+                    )
                     .focusRequester(focusRequester)
                     .onFocusChanged { isFocused = it.isFocused },
                 shape = CircleShape,
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     disabledIndicatorColor = Color.Transparent,

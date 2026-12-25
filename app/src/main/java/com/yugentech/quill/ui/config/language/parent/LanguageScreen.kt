@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.config.language.parent
 
+import com.yugentech.theme.glass.GlassScaffold
+import com.yugentech.theme.glass.GlassIconButton
 import com.yugentech.theme.layout.readableSidePadding
 import com.yugentech.theme.layout.AdaptiveLargeTopAppBar
 import android.app.Activity
@@ -23,9 +25,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -72,7 +72,7 @@ fun LanguageScreen(onNavigateBack: () -> Unit) {
         (context as? Activity)?.let { AppLocale.set(it, language) }
     }
 
-    Scaffold(
+    GlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             AdaptiveLargeTopAppBar(
@@ -87,7 +87,7 @@ fun LanguageScreen(onNavigateBack: () -> Unit) {
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    GlassIconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back)
@@ -108,10 +108,9 @@ fun LanguageScreen(onNavigateBack: () -> Unit) {
         val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
 
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = scaffoldPadding.calculateTopPadding()),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
+                top = scaffoldPadding.calculateTopPadding(),
                 // Ends at the navigation bar and no further
                 bottom = navBarPadding.calculateBottomPadding(),
                 start = readableSidePadding(MaterialTheme.spacing.m),

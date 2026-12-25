@@ -26,6 +26,7 @@ import com.yugentech.quill.ui.book.airaChat.state.AiraUiState
 fun AiraChatHistory(
     uiState: AiraUiState,
     listState: LazyListState,
+    topPadding: Dp,
     bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
@@ -60,8 +61,8 @@ fun AiraChatHistory(
             contentPadding = PaddingValues(
                 start = readableSidePadding(),
                 end = readableSidePadding(),
-                // The header's height
-                top = if (isCompactHeight()) 68.dp else 100.dp,
+                // The top bar's height and some room under it
+                top = topPadding + if (isCompactHeight()) 68.dp else 100.dp,
                 bottom = bottomPadding
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)

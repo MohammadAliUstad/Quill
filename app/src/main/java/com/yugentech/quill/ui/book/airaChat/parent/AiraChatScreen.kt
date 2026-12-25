@@ -1,5 +1,13 @@
 package com.yugentech.quill.ui.book.airaChat.parent
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import com.yugentech.theme.layout.rememberSmoothScrimBrush
+import com.yugentech.theme.glass.rememberGlassSource
+import com.yugentech.theme.glass.LocalGlassSource
+import com.yugentech.theme.glass.glassSource
+import com.yugentech.theme.glass.GlassIconButton
 import com.yugentech.theme.layout.isLandscape
 import com.yugentech.theme.layout.topBarInsets
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -30,7 +38,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -109,85 +116,96 @@ fun AiraChatScreen(
         )
     }
 
+    // The top bar's buttons and the input field are glass over the chat
+    val glass = rememberGlassSource(MaterialTheme.colorScheme.surface)
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                windowInsets = topBarInsets(),
-                title = {
-                    Column {
-                        Text(
-                            text = uiState.bookTitle,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = uiState.bookAuthor,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                        onBackClick()
-                    }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                    }
-                },
-                actions = {
-                    // Today's Aira queries: a ring with what's left, tap for the full usage. Like the
-                    // spoiler lock, only once Aira can be asked: the book is fully indexed and the
-                    // reader has started it.
-                    if (uiState.canChat) {
-                        AiraUsageButton(
-                            remainingQueries = uiState.remainingQueries,
-                            isPro = uiState.isPro,
-                            onUpgradeClick = navigateToSubscriptions
-                        )
-                    }
-                    if (!isChatEmpty) {
-                        IconButton(onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                            showResetDialog = true
-                        }) {
-                            Icon(Icons.Default.History, stringResource(R.string.reset_chat))
-                        }
-                    }
-                    // Hidden until Aira has read the whole book (or while it waits its turn) and the
-                    // reader has read some of it: there's nothing to lock yet.
-                    if (uiState.canChat) {
-                        IconButton(onClick = {
-                            haptic.performHapticFeedback(
-                                if (uiState.spoilerLockEnabled) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn
-                            )
-                            viewModel.toggleSpoilerLock()
-                        }) {
-                            Icon(
-                                imageVector = if (uiState.spoilerLockEnabled) Icons.Default.Lock else Icons.Default.LockOpen,
-                                contentDescription = stringResource(R.string.toggle_spoiler_lock),
-                                tint = if (uiState.spoilerLockEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+            // Clear, with the chat scrolling under it and a scrim to keep the title readable
+            Box(
+                modifier = Modifier.background(
+                    rememberSmoothScrimBrush(MaterialTheme.colorScheme.surface, topAlpha = 0.95f, solidUntil = 0.55f)
                 )
-            )
+            ) {
+                CompositionLocalProvider(LocalGlassSource provides glass) {
+                    TopAppBar(
+                        windowInsets = topBarInsets(),
+                        title = {
+                            Column {
+                                Text(
+                                    text = uiState.bookTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = uiState.bookAuthor,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        },
+                        navigationIcon = {
+                            GlassIconButton(onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                onBackClick()
+                            }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                            }
+                        },
+                        actions = {
+                            // Today's Aira queries: a ring with what's left, tap for the full usage. Like the
+                            // spoiler lock, only once Aira can be asked: the book is fully indexed and the
+                            // reader has started it.
+                            if (uiState.canChat) {
+                                AiraUsageButton(
+                                    remainingQueries = uiState.remainingQueries,
+                                    isPro = uiState.isPro,
+                                    onUpgradeClick = navigateToSubscriptions
+                                )
+                            }
+                            if (!isChatEmpty) {
+                                GlassIconButton(onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                    showResetDialog = true
+                                }) {
+                                    Icon(Icons.Default.History, stringResource(R.string.reset_chat))
+                                }
+                            }
+                            // Hidden until Aira has read the whole book (or while it waits its turn) and the
+                            // reader has read some of it: there's nothing to lock yet.
+                            if (uiState.canChat) {
+                                GlassIconButton(onClick = {
+                                    haptic.performHapticFeedback(
+                                        if (uiState.spoilerLockEnabled) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn
+                                    )
+                                    viewModel.toggleSpoilerLock()
+                                }) {
+                                    Icon(
+                                        imageVector = if (uiState.spoilerLockEnabled) Icons.Default.Lock else Icons.Default.LockOpen,
+                                        contentDescription = stringResource(R.string.toggle_spoiler_lock),
+                                        tint = if (uiState.spoilerLockEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                    )
+                }
+            }
         }
     ) { paddingValues ->
+        val topPadding = paddingValues.calculateTopPadding()
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(bottom = paddingValues.calculateBottomPadding())
         ) {
             val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
             val kbFraction = (imeBottom / 300.dp).coerceIn(0f, 1f)
@@ -205,7 +223,7 @@ fun AiraChatScreen(
                 visible = uiState.isInitialized,
                 enter = fadeIn(animationSpec = tween(200)),
                 exit = fadeOut(animationSpec = tween(200)),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize().glassSource(glass)
             ) {
                 AnimatedContent(
                     targetState = isChatEmpty,
@@ -226,6 +244,7 @@ fun AiraChatScreen(
                         AiraEmptyState(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .padding(top = topPadding)
                                 .imePadding()
                                 // On its side it fills the height, so it has to stop at the bar
                                 .padding(bottom = if (isLandscape && uiState.canChat) bottomClearance else 0.dp),
@@ -242,6 +261,7 @@ fun AiraChatScreen(
                         AiraChatHistory(
                             uiState = uiState,
                             listState = listState,
+                            topPadding = topPadding,
                             bottomPadding = bottomClearance,
                             modifier = Modifier.imePadding()
                         )
@@ -253,6 +273,7 @@ fun AiraChatScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
+                    .padding(top = topPadding)
             ) {
                 // The last error, so the banner keeps its text while it slides away
                 var shownError by remember { mutableStateOf("") }
@@ -288,7 +309,7 @@ fun AiraChatScreen(
                         enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
                     ) {
-                        InputBar(
+                        CompositionLocalProvider(LocalGlassSource provides glass) { InputBar(
                             modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height },
                             inputText = inputText,
                             onInputChange = { inputText = it },
@@ -307,7 +328,7 @@ fun AiraChatScreen(
                             onStop = {
                                 viewModel.stopGeneration()
                             }
-                        )
+                        ) }
                     }
                 } else {
                     Box(modifier = Modifier.onSizeChanged { bottomBarHeightPx = it.height }) {

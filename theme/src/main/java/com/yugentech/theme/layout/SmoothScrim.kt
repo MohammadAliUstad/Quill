@@ -1,4 +1,4 @@
-package com.yugentech.quill.ui.common.components
+package com.yugentech.theme.layout
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember

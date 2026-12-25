@@ -1,5 +1,6 @@
 package com.yugentech.quill.reader.ui.components.aira.components
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,12 +21,14 @@ import com.yugentech.quill.reader.R
 
 @Composable
 fun AiraPeekAvatar(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    size: Dp = 48.dp,
+    description: String = "Aira"
 ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(48.dp)
+            .size(size)
             .clip(CircleShape)
     ) {
         Surface(
@@ -38,12 +41,12 @@ fun AiraPeekAvatar(
 
         Image(
             painter = painterResource(id = R.drawable.pneutral),
-            contentDescription = "Aira",
+            contentDescription = description,
             modifier = Modifier
-                .requiredSize(100.dp)
+                .requiredSize(size * (100f / 48f))
                 .offset(
-                    x = (-2).dp,
-                    y = 16.dp
+                    x = size * (-2f / 48f),
+                    y = size * (16f / 48f)
                 )
         )
     }

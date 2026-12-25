@@ -64,7 +64,7 @@ import com.yugentech.quill.auth.guest.GuestBackupViewModel
 import com.yugentech.quill.database.model.UserData
 import com.yugentech.quill.ui.about.moreApps.components.MoreFromUsSheet
 import com.yugentech.quill.ui.common.components.SectionHeader
-import com.yugentech.quill.ui.common.components.rememberSmoothScrimBrush
+import com.yugentech.theme.layout.rememberSmoothScrimBrush
 import com.yugentech.quill.ui.tabs.settingsScreen.components.AvatarPickerSheet
 import com.yugentech.quill.ui.tabs.settingsScreen.components.EditNameSheet
 import com.yugentech.quill.ui.tabs.settingsScreen.components.ProfileCard

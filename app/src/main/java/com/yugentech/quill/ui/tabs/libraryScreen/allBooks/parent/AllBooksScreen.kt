@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.tabs.libraryScreen.allBooks.parent
 
+import com.yugentech.theme.glass.GlassScaffold
+import com.yugentech.theme.glass.GlassIconButton
 import com.yugentech.theme.layout.safeSidePadding
 import com.yugentech.theme.layout.topBarInsets
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -17,9 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -32,7 +32,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.yugentech.quill.ui.common.components.rememberSmoothScrimBrush
+import com.yugentech.theme.layout.rememberSmoothScrimBrush
 import com.yugentech.quill.ui.tabs.libraryScreen.allBooks.viewmodel.SeeAllViewModel
 import com.yugentech.quill.database.model.Book
 import com.yugentech.quill.database.mapper.toBook
@@ -55,7 +55,7 @@ fun AllBooksScreen(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val surfaceColor = MaterialTheme.colorScheme.surface
 
-    Scaffold(
+    GlassScaffold(
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -82,7 +82,7 @@ fun AllBooksScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = {
+                        GlassIconButton(onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                             onBackClick()
                         }) {

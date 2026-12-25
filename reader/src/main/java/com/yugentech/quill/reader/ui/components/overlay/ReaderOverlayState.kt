@@ -9,6 +9,8 @@ data class ReaderOverlayState(
     val progress: Float,
     val totalPages: Int,
     val currentChapterIndex: Int = 0,
+    // Where each chapter starts in the book, 0 to 1
+    val chapterStarts: List<Float> = emptyList(),
     val selectedText: String? = null,
     val selectedTextLocator: Locator? = null
 )

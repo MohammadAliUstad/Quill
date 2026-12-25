@@ -1,5 +1,7 @@
 package com.yugentech.quill.reader.ui.components.aira
 
+import com.yugentech.quill.reader.ui.components.aira.components.AiraPeekAvatar
+import com.yugentech.theme.layout.isCompactHeight
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.widthIn
@@ -77,6 +79,8 @@ import com.yugentech.theme.tokens.dimensions.AppAnimations
 import org.readium.r2.shared.publication.Locator
 
 private val STATUS_BAR_CLEARANCE = 16.dp
+// The card floats this far in from the edges of the screen
+private val CARD_MARGIN = 8.dp
 private val EDGE_FADE_HEIGHT = 20.dp
 private val MIN_SHEET_HEIGHT = 220.dp
 // Space under the input pill, above the nav bar
@@ -187,7 +191,7 @@ fun AiraPeekBar(
     val imeTarget = WindowInsets.imeAnimationTarget.asPaddingValues().calculateBottomPadding()
     val isImeMoving = imeBottom != imeTarget
     // Narrower while the keyboard is closed, widening to nearly the full width as it opens
-    val horizontalPadding = lerp(24.dp, 8.dp, kbFraction)
+    val horizontalPadding = lerp(12.dp, 8.dp, kbFraction)
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
@@ -197,7 +201,9 @@ fun AiraPeekBar(
     // (or, capping the lift instead of the height, leave the input stuck behind the keyboard).
     // The response area's size animation below is paused while the keyboard moves, so the
     // sheet follows this ceiling exactly instead of chasing it.
-    val maxSheetHeight = (screenHeight - statusBarTop - STATUS_BAR_CLEARANCE - liftDp).coerceAtLeast(0.dp)
+    // Aira's portrait sits on the card's top edge, half above it
+    val portraitSize = if (isCompactHeight()) 56.dp else 88.dp
+    val maxSheetHeight = (screenHeight - statusBarTop - STATUS_BAR_CLEARANCE - liftDp - CARD_MARGIN - portraitSize / 2).coerceAtLeast(0.dp)
     val minSheetHeightPx = with(density) { MIN_SHEET_HEIGHT.toPx() }
     val maxSheetHeightPx = with(density) { maxSheetHeight.toPx() }
     val liftPx = with(density) { liftDp.toPx() }
@@ -263,7 +269,8 @@ fun AiraPeekBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = systemSidePadding())
-                        .padding(bottom = liftDp),
+                        .padding(horizontal = CARD_MARGIN)
+                        .padding(bottom = liftDp + CARD_MARGIN),
                     verticalArrangement = Arrangement.Bottom,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -286,13 +293,14 @@ fun AiraPeekBar(
                         Modifier.height(with(density) { shownHeightPx(px).toDp() })
                     } ?: Modifier.heightIn(max = maxSheetHeight)
 
-                    Surface(
+                    Box(contentAlignment = Alignment.TopCenter) { Surface(
                         color = sheetColor,
-                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                        shape = RoundedCornerShape(36.dp),
                         // No tonal tint: under AMOLED it would lift the black sheet to a grey
                         tonalElevation = 0.dp,
                         modifier = Modifier
                             // As wide as the reader's other sheets grow, in the middle
+                            .padding(top = portraitSize / 2)
                             .widthIn(max = ReadableContentWidth)
                             .fillMaxWidth()
                             .then(sheetHeightModifier)
@@ -508,14 +516,15 @@ fun AiraPeekBar(
                                             }
                                         )
                                 ) {
-                                    PeekDragHandle(
-                                        modifier = Modifier
-                                            .align(Alignment.TopCenter)
-                                            .padding(top = 14.dp)
-                                    )
+                                    // Only over a reply: nothing else can be resized
+                                    if (hasResponseContent) {
+                                        PeekDragHandle(
+                                            modifier = Modifier
+                                                .align(Alignment.TopCenter)
+                                                .padding(top = portraitSize / 2 + 7.dp)
+                                        )
+                                    }
                                     AiraPeekHeader(
-                                        // Moved down with the handle, so the gap under it is unchanged
-                                        modifier = Modifier.padding(top = 20.dp),
                                         onDismiss = {
                                             haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                             onDismiss()
@@ -566,6 +575,8 @@ fun AiraPeekBar(
                                 }
                             }
                         }
+                    }
+                        AiraPeekAvatar(size = portraitSize)
                     }
                 }
             }

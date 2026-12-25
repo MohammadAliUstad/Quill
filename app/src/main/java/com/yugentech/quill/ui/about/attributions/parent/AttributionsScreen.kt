@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.about.attributions.parent
 
+import com.yugentech.theme.glass.GlassScaffold
 import com.yugentech.theme.layout.readableSidePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.IntegrationInstructions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -42,7 +42,7 @@ fun AttributionsScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val libraries = remember { LicensesContent.libraries }
 
-    Scaffold(
+    GlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             AttributionsTopBar(
@@ -57,11 +57,9 @@ fun AttributionsScreen(
         val sidePadding = PaddingValues(horizontal = readableSidePadding(MaterialTheme.spacing.m))
 
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = scaffoldPadding.calculateTopPadding()),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = MaterialTheme.spacing.m,
+                top = scaffoldPadding.calculateTopPadding() + MaterialTheme.spacing.m,
                 bottom = navBarPadding.calculateBottomPadding() + 8.dp
             ),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xxs)
