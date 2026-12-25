@@ -107,6 +107,7 @@ internal class CurlRenderer {
         GLES20.glUniform1f(uniform("uOffset"), geometry.offset)
         GLES20.glUniform1f(uniform("uRadius"), geometry.radius)
         GLES20.glUniform1f(uniform("uLift"), geometry.lift)
+        GLES20.glUniform3f(uniform("uCone"), geometry.anchor, geometry.along, geometry.cone)
         GLES20.glUniform3f(
             uniform("uPaper"),
             Color.red(frame.paperColor) / 255f,
@@ -225,6 +226,7 @@ internal class CurlRenderer {
             uniform float uOffset;
             uniform float uRadius;
             uniform float uLift;
+            uniform vec3 uCone;
             uniform vec3 uPaper;
 
             vec2 coordinate(vec2 point) {
@@ -245,7 +247,9 @@ internal class CurlRenderer {
 
             void main() {
                 float d = dot(vPoint, uNormal) - uOffset;
-                float radius = max(uRadius, 0.001);
+                // Wider the further along the fold it is from the held corner
+                float away = (dot(vPoint, vec2(-uNormal.y, uNormal.x)) - uCone.x) * uCone.y / uSize.y;
+                float radius = max(uRadius * (1.0 + uCone.z * clamp(away, 0.0, 1.2)), 0.001);
                 bool curled = uRadius > 0.5;
 
                 float light = dot(uPaper, vec3(0.299, 0.587, 0.114));

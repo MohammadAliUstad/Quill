@@ -6,10 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
-import android.view.animation.PathInterpolator
 import android.webkit.WebView
-import androidx.core.animation.doOnEnd
 import androidx.core.graphics.createBitmap
 import androidx.core.view.isVisible
 import kotlinx.coroutines.CoroutineScope
@@ -33,8 +30,20 @@ private const val ARRIVAL_TIMEOUT_MS = 1500L
 /** How long the web view gets to draw a page it has just moved to. */
 private const val DRAWN_TIMEOUT_MS = 300L
 
-/** How quickly the page catches up with the finger, in ms. Smooths out uneven touch events. */
-private const val FOLLOW_MS = 28f
+/** How tightly the page is tied to the finger. Loose at first, so that it doesn't leap there. */
+private const val FOLLOW = 70f
+private const val FOLLOW_AT_FIRST = 26f
+private const val FOLLOW_TIGHTENS_MS = 160f
+
+/** How strongly a page that was let go is drawn to where it will lie, and one turned by a key. */
+private const val FALL = 12f
+private const val FALL_BY_KEY = 9f
+
+/** The speed, in page widths per second, at which a page is bowed as far as it goes. */
+private const val FULL_RUSH = 7f
+
+/** How slowly the bowing follows the speed, in ms. Paper takes a moment to give and recover. */
+private const val RUSH_MS = 80f
 
 /** A flick at least this fast (dp per second) turns the page however short it was. */
 private const val FLING_DP = 350f
@@ -67,15 +76,22 @@ internal class PageTurnController(
         UNAVAILABLE
     }
 
-    private class Turn(val forward: Boolean, val grabX: Float, val gain: Float) {
+    private class Turn(val forward: Boolean, val grabX: Float) {
+        /** How far the page has gone over, and how fast it's going, in pixels (per second). */
         var travel = 0f
+        var speed = 0f
         var targetTravel = 0f
         var grip = 0f
+        var gripSpeed = 0f
         var targetGrip = 0f
+        var rush = 0f
 
         /** Set once the finger is up: whether the page goes over or falls back. */
         var completes: Boolean? = null
-        var velocity = 0f
+        var pulled = 0f
+
+        /** The finger's speed as it let go, positive toward the spine. */
+        var fling = 0f
         var settling = false
     }
 
@@ -104,13 +120,19 @@ internal class PageTurnController(
 
     private var turn: Turn? = null
     private var job: Job? = null
-    private var animator: ValueAnimator? = null
 
     /** The book is moving back to the page of a turn that was let go. */
     private var returning = false
 
     private var pageCopy: Bitmap? = null
     private var underCopy: Bitmap? = null
+
+    /**
+     * Whether a turn that was let go is falling back. The book is still on the other page under it,
+     * so a touch would land on something that can't be seen.
+     */
+    val isFallingBack: Boolean
+        get() = returning || turn?.completes == false
 
     private val rightToLeft: Boolean
         get() = navigator?.settings?.value?.readingProgression == ReadingProgression.RTL
@@ -151,14 +173,7 @@ internal class PageTurnController(
         val web = currentWebView() ?: return Start.UNAVAILABLE
         if (!hasPage(web, nav, forward)) return Start.UNAVAILABLE
 
-        val fromSpine = if (rightToLeft) width - x else x
-        val new = Turn(
-            forward = forward,
-            grabX = x,
-            // Held near its edge the page keeps under the finger. From further in there's less room
-            // to pull it across, so it moves a little faster than the finger does
-            gain = if (forward) (width / fromSpine.coerceAtLeast(1f)).coerceIn(1f, 1.6f) else 2f
-        )
+        val new = Turn(forward = forward, grabX = x)
         new.targetGrip = gripAt(y)
         new.grip = new.targetGrip
         new.travel = if (forward) 0f else fullTravel
@@ -171,10 +186,17 @@ internal class PageTurnController(
     fun drag(x: Float, y: Float) {
         val turn = turn ?: return
         if (turn.completes != null) return
-        // How far the finger has moved toward the spine
-        val pulled = if (rightToLeft) x - turn.grabX else turn.grabX - x
+        // How far the finger has moved the way the page is turning
+        val towardSpine = if (rightToLeft) x - turn.grabX else turn.grabX - x
+        turn.pulled = (if (turn.forward) towardSpine else -towardSpine).coerceAtLeast(0f)
+        // The page's edge belongs under the finger, but the finger rarely starts there: the edge
+        // comes to it over the first part of the drag, and stays with it from then on
+        val fromSpine = if (rightToLeft) width - x else x
+        val underFinger = (width - fromSpine).coerceIn(0f, width)
         val start = if (turn.forward) 0f else fullTravel
-        turn.targetTravel = (start + pulled * turn.gain).coerceIn(0f, fullTravel)
+        val reach = width * if (turn.forward) 0.25f else 0.5f
+        val share = (turn.pulled / reach).coerceAtMost(1f).let { it * it * (3f - 2f * it) }
+        turn.targetTravel = start + (underFinger - start) * share
         turn.targetGrip = gripAt(y)
     }
 
@@ -186,13 +208,15 @@ internal class PageTurnController(
         // Positive in the direction the page is being turned
         val towardSpine = if (rightToLeft) velocityX else -velocityX
         val speed = if (turn.forward) towardSpine else -towardSpine
-        val done = if (turn.forward) turn.targetTravel else fullTravel - turn.targetTravel
-        turn.velocity = abs(velocityX) * turn.gain
+        turn.fling = towardSpine.coerceIn(-8f * width, 8f * width)
+        // A third of the page's width, or half the room there was, if it was grabbed near the end
+        val grabbed = if (rightToLeft) width - turn.grabX else turn.grabX
+        val room = if (turn.forward) grabbed else width - grabbed
         turn.completes = when {
             cancelled -> false
             speed > FLING_DP * density -> true
             speed < -FLING_DP * density -> false
-            else -> done > width * 0.6f
+            else -> turn.pulled > minOf(width * 0.33f, room * 0.5f)
         }
     }
 
@@ -205,7 +229,7 @@ internal class PageTurnController(
     ) {
         val leaving = copyOf(pages, view, pageCopy).also { pageCopy = it }
         // A page lying flat, looking just like the one it covers
-        view.show(leaving, null, frame(0f, 0f, hasUnder = false))
+        view.show(leaving, null, frame(0f, 0f, 0f, hasUnder = false))
 
         if (!move(nav, web, turn.forward)) {
             Timber.w("The book didn't move to its next page")
@@ -215,55 +239,82 @@ internal class PageTurnController(
 
         if (!turn.forward) {
             val arriving = copyOf(pages, view, underCopy).also { underCopy = it }
-            view.show(arriving, leaving, frame(turn.travel, turn.grip, hasUnder = true))
+            view.show(arriving, leaving, frame(turn))
         }
 
         var last = 0L
+        var held = 0f
         while (turn.completes == null) {
             val now = awaitFrame()
-            val elapsed = if (last == 0L) 16f else (now - last) / 1_000_000f
+            val seconds = secondsBetween(last, now)
             last = now
-            val share = 1f - exp(-elapsed / FOLLOW_MS)
-            turn.travel += (turn.targetTravel - turn.travel) * share
-            turn.grip += (turn.targetGrip - turn.grip) * share * 0.5f
-            view.draw(frame(turn.travel, turn.grip, hasUnder = !turn.forward))
+            held += seconds * 1000f
+            val grasp = (held / FOLLOW_TIGHTENS_MS).coerceAtMost(1f)
+            advance(turn, seconds, turn.targetTravel, FOLLOW_AT_FIRST + (FOLLOW - FOLLOW_AT_FIRST) * grasp)
+            view.draw(frame(turn))
         }
 
         val completes = turn.completes == true
         turn.settling = true
-        settle(turn, view, to = if (turn.forward == completes) fullTravel else 0f)
+        settle(turn, view, to = if (turn.forward == completes) fullTravel else 0f, last = last)
         if (!completes) goBack(turn, nav)
         finish()
     }
 
-    /** Lets the page fall the rest of the way. */
-    private suspend fun settle(turn: Turn, view: PageCurlView, to: Float) {
-        val from = turn.travel
-        val distance = abs(to - from)
-        if (distance < 1f) return
-        val untouched = turn.velocity == 0f && distance > fullTravel * 0.9f
-        // Left at the finger's speed, but never so fast that the turn can't be seen, nor sluggish
-        val time = when {
-            untouched -> 620L
-            turn.velocity > 0f -> (distance / turn.velocity * 1600f).toLong().coerceIn(260L, 520L)
-            else -> 420L
+    /** Lets the page fall the rest of the way, going on at the speed it already has. */
+    private suspend fun settle(turn: Turn, view: PageCurlView, to: Float, last: Long) {
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            // Animations are off on this device
+            turn.travel = to
+            return
         }
-        suspendCancellableCoroutine { continuation ->
-            val animation = ValueAnimator.ofFloat(from, to).apply {
-                duration = time
-                interpolator =
-                    if (untouched) PathInterpolator(0.35f, 0f, 0.25f, 1f) else DecelerateInterpolator(1.4f)
-                addUpdateListener {
-                    turn.travel = it.animatedValue as Float
-                    view.draw(frame(turn.travel, turn.grip, hasUnder = !turn.forward))
-                }
-                doOnEnd { if (continuation.isActive) continuation.resume(Unit) }
-            }
-            animator = animation
-            continuation.invokeOnCancellation { animation.cancel() }
-            animation.start()
+        // After a quick flick the page may hardly have started to move: it gets the finger's speed
+        val onward = if (to > turn.travel) 1f else -1f
+        if (turn.fling * onward > turn.speed * onward) turn.speed = turn.fling
+        val pull = if (turn.pulled == 0f) FALL_BY_KEY
+        else FALL + (abs(turn.speed) / width).coerceAtMost(6f)
+        // Out of sight it needn't be exact, but a page lying down has to lie flat
+        val near = if (to > 0f) width * 0.02f else 1f
+
+        var previous = last
+        while (abs(to - turn.travel) > near) {
+            val now = awaitFrame()
+            advance(turn, secondsBetween(previous, now), to, pull)
+            previous = now
+            view.draw(frame(turn))
         }
-        animator = null
+    }
+
+    private fun secondsBetween(last: Long, now: Long): Float =
+        if (last == 0L) 1f / 60f else ((now - last) / 1_000_000_000f).coerceIn(0f, 0.05f)
+
+    /**
+     * Moves the page on by one frame, as if a spring tied it to [target]. One spring does for both
+     * following the finger and falling, so the page never changes speed all at once.
+     */
+    private fun advance(turn: Turn, seconds: Float, target: Float, strength: Float) {
+        if (seconds <= 0f) return
+        spring(turn.travel, turn.speed, target, strength, seconds) { at, speed ->
+            turn.travel = at.coerceIn(0f, fullTravel)
+            turn.speed = if (at == turn.travel) speed else 0f
+        }
+        spring(turn.grip, turn.gripSpeed, turn.targetGrip, 18f, seconds) { at, speed ->
+            turn.grip = at
+            turn.gripSpeed = speed
+        }
+        val rush = (turn.speed / (width * FULL_RUSH)).coerceIn(-1f, 1f)
+        turn.rush += (rush - turn.rush) * (1f - exp(-seconds * 1000f / RUSH_MS))
+    }
+
+    /** A critically damped spring, solved exactly, so that uneven frames don't disturb it. */
+    private inline fun spring(
+        at: Float, speed: Float, target: Float, strength: Float, seconds: Float,
+        result: (at: Float, speed: Float) -> Unit
+    ) {
+        val offset = at - target
+        val change = (speed + strength * offset) * seconds
+        val decay = exp(-strength * seconds)
+        result(target + (offset + change) * decay, (speed - strength * change) * decay)
     }
 
     /** Moves the book back to the page the turn began on, still hidden under its copy. */
@@ -296,7 +347,6 @@ internal class PageTurnController(
         turn = null
         job?.cancel()
         job = null
-        animator?.cancel()
         navigator = null
         book = null
         pageCopy = null
@@ -384,8 +434,10 @@ internal class PageTurnController(
     private fun gripAt(y: Float): Float =
         if (height <= 0f) 0f else ((y / height - 0.5f) * 2f).coerceIn(-1f, 1f)
 
-    private fun frame(travel: Float, grip: Float, hasUnder: Boolean) = CurlFrame(
-        geometry = CurlGeometry.of(width, height, travel, grip),
+    private fun frame(turn: Turn) = frame(turn.travel, turn.grip, turn.rush, hasUnder = !turn.forward)
+
+    private fun frame(travel: Float, grip: Float, rush: Float, hasUnder: Boolean) = CurlFrame(
+        geometry = CurlGeometry.of(width, height, travel, grip, rush),
         paperColor = paperColor,
         hasUnder = hasUnder,
         mirrored = rightToLeft

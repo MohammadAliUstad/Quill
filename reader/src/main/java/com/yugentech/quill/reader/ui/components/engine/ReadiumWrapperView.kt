@@ -157,8 +157,11 @@ class ReadiumWrapperView @JvmOverloads constructor(
                 downX = ev.x
                 downY = ev.y
                 getLocationInWindow(placeInWindow)
-                turnGesture =
-                    if (activeActionMode == null) TurnGesture.WATCHING else TurnGesture.LEFT_ALONE
+                turnGesture = when {
+                    controller.isFallingBack -> TurnGesture.IGNORED
+                    activeActionMode == null -> TurnGesture.WATCHING
+                    else -> TurnGesture.LEFT_ALONE
+                }
                 velocityTracker?.recycle()
                 velocityTracker = VelocityTracker.obtain()
             }
