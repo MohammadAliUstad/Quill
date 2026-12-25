@@ -48,6 +48,7 @@ import androidx.compose.material.icons.automirrored.filled.FormatAlignRight
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.FormatAlignCenter
 import androidx.compose.material.icons.filled.FormatAlignJustify
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
@@ -74,9 +75,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yugentech.quill.reader.settings.model.PaperSettings
 import com.yugentech.quill.reader.settings.model.ReaderSettings
+import com.yugentech.quill.reader.ui.components.paper.PaperShader
 import com.yugentech.quill.reader.ui.components.engine.ReaderDefaults
 import com.yugentech.quill.reader.ui.components.settingsSheet.components.CustomSettingsSlider
 import com.yugentech.quill.reader.ui.components.settingsSheet.components.SectionLabel
@@ -103,6 +107,8 @@ fun SettingsSheet(
     preferences: ReaderSettings,
     onPreferencesChange: (EpubPreferences) -> Unit,
     onRealisticPagesChange: (Boolean) -> Unit,
+    onPaperChange: (PaperSettings) -> Unit,
+    onMatchPaper: () -> Unit,
     onVolumeNavigationChange: (Boolean) -> Unit,
     onNightLightChange: (Boolean) -> Unit,
     onDismiss: () -> Unit
@@ -256,7 +262,9 @@ fun SettingsSheet(
                         Column(modifier = Modifier.graphicsLayer { alpha = nonSliderAlpha }) {
                             SectionLabel(text = stringResource(R.string.reader_reading_mode))
                             val isScroll = epub.scroll ?: false
-                            val modes = listOf(R.string.reader_paged, R.string.reader_realistic, R.string.reader_scroll)
+                            // On paper, pages don't slide: they change all at once
+                            val paged = if (preferences.paper.enabled) R.string.reader_eink else R.string.reader_paged
+                            val modes = listOf(paged, R.string.reader_realistic, R.string.reader_scroll)
                             PillChoice(
                                 count = modes.size,
                                 selectedIndex = if (isScroll) 2 else if (preferences.realisticPages) 1 else 0,
@@ -282,7 +290,8 @@ fun SettingsSheet(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 themePresets.forEach { preset ->
-                                    val isSelected = epub.theme == preset.theme &&
+                                    val isSelected = !preferences.paper.enabled &&
+                                            epub.theme == preset.theme &&
                                             epub.backgroundColor?.int == preset.bgColorInt &&
                                             epub.textColor?.int == preset.textColorInt
 
@@ -294,6 +303,9 @@ fun SettingsSheet(
                                         isSelected = isSelected,
                                         useLightBorder = preset.isDarkBorder,
                                         onClick = {
+                                            if (preferences.paper.enabled) {
+                                                onPaperChange(preferences.paper.copy(enabled = false))
+                                            }
                                             onPreferencesChange(
                                                 epub.copy(
                                                     theme = preset.theme,
@@ -306,6 +318,52 @@ fun SettingsSheet(
                                                 )
                                             )
                                         }
+                                    )
+                                }
+                                ThemeOption(
+                                    modifier = Modifier.weight(1f),
+                                    color = Color(PaperShader.PAPER),
+                                    textColor = Color(PaperShader.INK),
+                                    label = stringResource(R.string.reader_theme_paper),
+                                    isSelected = preferences.paper.enabled,
+                                    useLightBorder = false,
+                                    onClick = {
+                                        if (!preferences.paper.enabled) {
+                                            onPaperChange(preferences.paper.copy(enabled = true))
+                                            onRealisticPagesChange(true)
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    if (preferences.paper.enabled) {
+                        item {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .height(IntrinsicSize.Max)
+                                    .graphicsLayer { alpha = nonSliderAlpha }
+                            ) {
+                                ToggleTile(
+                                    title = stringResource(R.string.reader_paper_light),
+                                    icon = Icons.Default.LightMode,
+                                    checked = preferences.paper.followsLight,
+                                    onCheckedChange = { onPaperChange(preferences.paper.copy(followsLight = it)) },
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                )
+                                FilledTonalButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                        onMatchPaper()
+                                    },
+                                    shape = RoundedCornerShape(28.dp),
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.reader_paper_match),
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -520,6 +578,7 @@ fun SettingsSheet(
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         onPreferencesChange(ReaderDefaults.getPreferences())
                         onRealisticPagesChange(false)
+                        onPaperChange(PaperSettings())
                         onVolumeNavigationChange(false)
                         onNightLightChange(false)
                         showResetDialog = false

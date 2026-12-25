@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.core.graphics.createBitmap
 import androidx.core.view.isVisible
+import com.yugentech.quill.reader.ui.components.paper.PaperSheet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.awaitFrame
@@ -93,6 +94,12 @@ internal class PageTurnController(
         /** The finger's speed as it let go, positive toward the spine. */
         var fling = 0f
         var settling = false
+
+        /** Which sheets of paper are being drawn, and what's left on them. */
+        var pageNumber = 0
+        var underNumber = 0
+        var pageGhost: Bitmap? = null
+        var underGhost: Bitmap? = null
     }
 
     var enabled = false
@@ -108,6 +115,9 @@ internal class PageTurnController(
 
     var paperColor: Int = Color.BLACK
     var navigator: EpubNavigatorFragment? = null
+
+    /** The paper the book is printed on, in Paper mode. */
+    var paper: PaperSheet? = null
 
     /** The view holding Readium's navigator. */
     var book: ViewGroup? = null
@@ -178,6 +188,13 @@ internal class PageTurnController(
         new.grip = new.targetGrip
         new.travel = if (forward) 0f else fullTravel
         new.targetTravel = new.travel
+        paper?.let {
+            new.pageNumber = it.number
+            new.underNumber = it.number
+            new.pageGhost = it.ghost
+            // There's nothing to hold on to: the page will change by itself
+            if (it.eInk) new.completes = true
+        }
         turn = new
         job = scope.launch { run(new, web, nav, view, pages) }
         return Start.TURNING
@@ -229,7 +246,11 @@ internal class PageTurnController(
     ) {
         val leaving = copyOf(pages, view, pageCopy).also { pageCopy = it }
         // A page lying flat, looking just like the one it covers
-        view.show(leaving, null, frame(0f, 0f, 0f, hasUnder = false))
+        val sheet = paper
+        view.show(
+            CurlPictures(leaving, null, sheet?.grain, turn.pageGhost),
+            frame(turn, 0f, 0f, 0f, hasUnder = false)
+        )
 
         if (!move(nav, web, turn.forward)) {
             Timber.w("The book didn't move to its next page")
@@ -237,9 +258,23 @@ internal class PageTurnController(
             return
         }
 
+        sheet?.turned(leaving, turn.forward)
+        if (sheet?.eInk == true) {
+            change(turn, sheet, view)
+            return
+        }
+
         if (!turn.forward) {
             val arriving = copyOf(pages, view, underCopy).also { underCopy = it }
-            view.show(arriving, leaving, frame(turn))
+            if (sheet != null) {
+                turn.underGhost = turn.pageGhost
+                turn.pageNumber = sheet.number
+                turn.pageGhost = sheet.ghost
+            }
+            view.show(
+                CurlPictures(arriving, leaving, sheet?.grain, turn.pageGhost, turn.underGhost),
+                frame(turn)
+            )
         }
 
         var last = 0L
@@ -258,6 +293,22 @@ internal class PageTurnController(
         turn.settling = true
         settle(turn, view, to = if (turn.forward == completes) fullTravel else 0f, last = last)
         if (!completes) goBack(turn, nav)
+        finish()
+    }
+
+    /** Shows the next page all at once, with the flash that keeps an e-ink screen clean if it's due. */
+    private suspend fun change(turn: Turn, sheet: PaperSheet, view: PageCurlView) {
+        // The paper under the copy has changed too, and has to have been drawn
+        awaitFrame()
+        awaitFrame()
+        turn.settling = true
+        if (sheet.needsRefresh()) {
+            sheet.refresh {
+                awaitFrame()
+                awaitFrame()
+                view.clear()
+            }
+        }
         finish()
     }
 
@@ -322,6 +373,11 @@ internal class PageTurnController(
         returning = true
         try {
             currentWebView()?.let { move(nav, it, !turn.forward) }
+            paper?.let {
+                it.turnedBack(turn.forward)
+                awaitFrame()
+                awaitFrame()
+            }
         } finally {
             returning = false
         }
@@ -340,7 +396,10 @@ internal class PageTurnController(
         val turn = turn ?: return
         val undo = turn.completes == false && !returning && turn.settling
         finish()
-        if (undo) navigator?.let { if (turn.forward) it.goBackward(false) else it.goForward(false) }
+        if (undo) {
+            navigator?.let { if (turn.forward) it.goBackward(false) else it.goForward(false) }
+            paper?.turnedBack(turn.forward)
+        }
     }
 
     fun release() {
@@ -392,6 +451,9 @@ internal class PageTurnController(
         return edge != null && edge.href.toString().substringBefore("#") != current
     }
 
+    /** How far down the chapter being read is scrolled, in pixels. */
+    fun scrolledBy(): Int = currentWebView()?.scrollY ?: 0
+
     /** Readium keeps the chapters on either side loaded too: the one being read is in the middle. */
     private fun currentWebView(): WebView? {
         val pages = book ?: return null
@@ -434,12 +496,16 @@ internal class PageTurnController(
     private fun gripAt(y: Float): Float =
         if (height <= 0f) 0f else ((y / height - 0.5f) * 2f).coerceIn(-1f, 1f)
 
-    private fun frame(turn: Turn) = frame(turn.travel, turn.grip, turn.rush, hasUnder = !turn.forward)
+    private fun frame(turn: Turn) =
+        frame(turn, turn.travel, turn.grip, turn.rush, hasUnder = !turn.forward)
 
-    private fun frame(travel: Float, grip: Float, rush: Float, hasUnder: Boolean) = CurlFrame(
+    private fun frame(turn: Turn, travel: Float, grip: Float, rush: Float, hasUnder: Boolean) = CurlFrame(
         geometry = CurlGeometry.of(width, height, travel, grip, rush),
         paperColor = paperColor,
         hasUnder = hasUnder,
-        mirrored = rightToLeft
+        mirrored = rightToLeft,
+        paper = paper?.frame(turn.pageNumber, turn.underNumber),
+        hasPageGhost = turn.pageGhost != null,
+        hasUnderGhost = turn.underGhost != null
     )
 }

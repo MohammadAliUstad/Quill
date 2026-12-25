@@ -2,6 +2,7 @@ package com.yugentech.quill.reader.settings.repository
 
 import com.yugentech.quill.reader.sound.model.BackgroundSound
 import com.yugentech.quill.reader.settings.datastore.ReaderDataStore
+import com.yugentech.quill.reader.settings.model.PaperSettings
 import com.yugentech.quill.reader.settings.model.ReaderSettings
 import com.yugentech.quill.reader.ui.components.engine.ReaderDefaults
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +24,8 @@ class ReaderSettingsRepositoryImpl(
         readerDataStore.autoPlaySoundFlow,
         readerDataStore.lastSelectedSoundFlow,
         readerDataStore.soundEnabledFlow,
-        readerDataStore.realisticPagesFlow
+        readerDataStore.realisticPagesFlow,
+        readerDataStore.paperFlow
     ) { args ->
         val jsonString = args[0] as? String
         val volumeNav = args[1] as Boolean
@@ -32,6 +34,7 @@ class ReaderSettingsRepositoryImpl(
         val lastSoundId = args[4] as? String
         val soundEnabled = args[5] as Boolean
         val realisticPages = args[6] as Boolean
+        val paper = args[7] as PaperSettings
 
         val epub = if (jsonString != null) {
             try {
@@ -47,6 +50,7 @@ class ReaderSettingsRepositoryImpl(
         ReaderSettings(
             epub = epub,
             realisticPages = realisticPages,
+            paper = paper,
             volumeNavigation = volumeNav,
             nightLight = nightLight,
             autoPlaySound = autoPlay,
@@ -66,6 +70,10 @@ class ReaderSettingsRepositoryImpl(
 
     override suspend fun saveRealisticPages(enabled: Boolean) {
         readerDataStore.saveRealisticPages(enabled)
+    }
+
+    override suspend fun savePaper(paper: PaperSettings) {
+        readerDataStore.savePaper(paper)
     }
 
     override suspend fun saveVolumeNavigation(enabled: Boolean) {

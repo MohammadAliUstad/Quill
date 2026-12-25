@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.WindowInsets
 import com.yugentech.theme.layout.isLandscape
 import com.yugentech.theme.layout.isCompactHeight
+import android.view.ViewTreeObserver
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -53,6 +55,11 @@ import com.yugentech.quill.reader.ui.components.engine.pageturn.PageCurlView
 import com.yugentech.quill.reader.ui.components.engine.pageturn.PageTurnController
 import com.yugentech.quill.reader.ui.components.overlay.ReaderAction
 import com.yugentech.quill.reader.ui.components.overlay.ReaderMenuOverlay
+import com.yugentech.quill.reader.ui.components.paper.MatchPaperScreen
+import com.yugentech.quill.reader.ui.components.paper.PaperShader
+import com.yugentech.quill.reader.ui.components.paper.dimmedLikePaper
+import com.yugentech.quill.reader.ui.components.paper.onPaper
+import com.yugentech.quill.reader.ui.components.paper.rememberPaperSheet
 import com.yugentech.quill.reader.ui.components.settingsSheet.SettingsSheet
 import com.yugentech.quill.reader.ui.components.soundSheet.SoundSelectionSheet
 import com.yugentech.quill.reader.ui.components.tocSheet.TocSheet
@@ -63,6 +70,8 @@ import org.json.JSONObject
 import org.koin.androidx.compose.koinViewModel
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.EpubPreferences
+import org.readium.r2.navigator.preferences.Theme
+import org.readium.r2.navigator.preferences.Color as ReadiumColor
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.epub.EpubLayout
@@ -213,8 +222,33 @@ private fun ReaderSuccess(
         label = "ReaderAlpha"
     )
 
+    // Books with fixed pages (comics, picture books) keep sliding: theirs can be zoomed into
+    val turnsPages = !engineScrollMode &&
+        state.publication.metadata.presentation.layout != EpubLayout.FIXED
+
+    // On paper the book is printed in one ink, and the paper's own shader does the rest
+    val paperSettings = preferences.paper
+    val bookPreferences = if (paperSettings.enabled) {
+        preferences.epub.copy(
+            theme = Theme.LIGHT,
+            backgroundColor = ReadiumColor(PaperShader.PAPER),
+            textColor = ReadiumColor(PaperShader.INK)
+        )
+    } else {
+        preferences.epub
+    }
+    var isMatchingPaper by remember { mutableStateOf(false) }
+    // Sheets and dialogs have windows of their own, which the page's dimming doesn't reach
+    val hasOtherWindow = screenState.showSettingsSheet || screenState.showTocSheet ||
+        screenState.showSoundSheet || pendingHighlightLocator != null || highlightToDelete != null
+    val paper = rememberPaperSheet(
+        settings = paperSettings,
+        eInk = turnsPages && !preferences.realisticPages,
+        steady = !hasOtherWindow
+    )
+
     val targetBgColor = Color(
-        preferences.epub.backgroundColor?.int
+        bookPreferences.backgroundColor?.int
             ?: ReaderDefaults.getPreferences().backgroundColor!!.int
     )
     val animatedBgColor by animateColorAsState(
@@ -223,9 +257,7 @@ private fun ReaderSuccess(
         label = "ReaderBg"
     )
 
-    // Books with fixed pages (comics, picture books) keep sliding: theirs can be zoomed into
-    val realisticPages = preferences.realisticPages && !engineScrollMode &&
-        state.publication.metadata.presentation.layout != EpubLayout.FIXED
+    val realisticPages = turnsPages && (preferences.realisticPages || paperSettings.enabled)
     val turnScope = rememberCoroutineScope()
     val pageTurn = remember(state.publication) {
         PageTurnController(turnScope, state.publication.readingOrder)
@@ -233,9 +265,29 @@ private fun ReaderSuccess(
     SideEffect {
         pageTurn.enabled = realisticPages
         pageTurn.paperColor = targetBgColor.toArgb()
+        pageTurn.paper = paper
         screenState.returnsToChapterPlace = !realisticPages
     }
     DisposableEffect(pageTurn) { onDispose { pageTurn.release() } }
+
+    if (paper != null) {
+        // The last page is only on this one if they follow each other
+        val isJumping = screenState.targetJumpHref != null || screenState.pendingSeekProgress != null ||
+            screenState.targetLocator != null
+        LaunchedEffect(paper, isJumping, engineScrollMode) { paper.clear() }
+
+        val view = LocalView.current
+        DisposableEffect(paper, view, engineScrollMode) {
+            val onScroll = ViewTreeObserver.OnScrollChangedListener { paper.scrolled = pageTurn.scrolledBy() }
+            if (engineScrollMode) {
+                onScroll.onScrollChanged()
+                view.viewTreeObserver.addOnScrollChangedListener(onScroll)
+            } else {
+                paper.scrolled = 0
+            }
+            onDispose { view.viewTreeObserver.removeOnScrollChangedListener(onScroll) }
+        }
+    }
 
     // acknowledgedBgColor is updated after a delay; while it differs from targetBgColor the
     // overlay is active. Because the comparison is done IN composition (not in a LaunchedEffect)
@@ -267,6 +319,7 @@ private fun ReaderSuccess(
             .then(if (engineScrollMode == false) Modifier.padding(top = pagedTopPadding) else Modifier)
 
         Box(modifier = Modifier.fillMaxSize().alpha(readerAlpha)) {
+            Box(modifier = Modifier.fillMaxSize().onPaper(paper).background(animatedBgColor)) {
             ReadiumEngine(
                 modifier = engineModifier,
                 publication = state.publication,
@@ -276,9 +329,10 @@ private fun ReaderSuccess(
                 targetSeekProgress = screenState.pendingSeekProgress,
                 targetLocator = screenState.targetLocator,
                 allPositions = state.allPositions,
-                preferences = preferences.epub.copy(scroll = engineScrollMode),
+                preferences = bookPreferences.copy(scroll = engineScrollMode),
                 commands = viewModel.commands,
                 pageTurn = pageTurn,
+                onPaper = paperSettings.enabled,
                 isPro = isPro,
                 isAiraReady = isReady,
                 decorations = activeDecorations,
@@ -302,6 +356,7 @@ private fun ReaderSuccess(
                     onLocatorChange(newLocator)
                 }
             )
+            }
 
             // Over the whole screen, not just the text, so that a page turns margins and all
             if (realisticPages) {
@@ -397,6 +452,18 @@ private fun ReaderSuccess(
                     .zIndex(2f)
             )
         }
+
+        if (isMatchingPaper && paper != null) {
+            MatchPaperScreen(
+                modifier = Modifier.zIndex(3f),
+                paper = paper,
+                settings = paperSettings,
+                onSettingsChange = { viewModel.updatePaper(it) },
+                onDone = { isMatchingPaper = false }
+            )
+        }
+
+        if (paper != null) Box(Modifier.fillMaxSize().zIndex(4f).dimmedLikePaper(paper))
     }
 
     if (pendingHighlightLocator != null) {
@@ -499,6 +566,13 @@ private fun ReaderSuccess(
                 onPreferencesChange(it.copy(publisherStyles = false))
             },
             onRealisticPagesChange = { viewModel.updateRealisticPages(it) },
+            onPaperChange = { viewModel.updatePaper(it) },
+            onMatchPaper = {
+                screenState.showSettingsSheet = false
+                // Comparing it with a real sheet is only any use in the light it will be read in
+                if (!paperSettings.followsLight) viewModel.updatePaper(paperSettings.copy(followsLight = true))
+                isMatchingPaper = true
+            },
             onVolumeNavigationChange = { viewModel.updateVolumeNavigation(it) },
             onNightLightChange = { viewModel.updateNightLight(it) },
             onDismiss = { screenState.showSettingsSheet = false }

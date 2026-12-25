@@ -101,6 +101,14 @@
     <string name="reader_theme_dark">Oscuro</string>
     <string name="reader_theme_night">Noche</string>
     <string name="reader_theme_sepia">Sepia</string>
+    <string name="reader_theme_paper">Papel</string>
+    <string name="reader_eink">Tinta electrónica</string>
+    <string name="reader_paper_light">Adaptar a la luz ambiente</string>
+    <string name="reader_paper_match">Igualar con papel real</string>
+    <string name="reader_paper_match_body">Pon una hoja de papel blanco junto al teléfono, con la luz con la que lees. Mueve los controles hasta que se vean iguales.</string>
+    <string name="reader_paper_brightness">Brillo</string>
+    <string name="reader_paper_warmth">Calidez</string>
+    <string name="reader_done">Listo</string>
     <string name="reader_toc_title">Índice</string>
     <string name="reader_untitled">Sin título</string>
     <string name="reader_page_number">Página %1$d</string>

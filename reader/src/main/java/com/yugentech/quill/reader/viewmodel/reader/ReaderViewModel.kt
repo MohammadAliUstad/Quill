@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.yugentech.quill.database.entity.HighlightEntity
+import com.yugentech.quill.reader.settings.model.PaperSettings
 import com.yugentech.quill.reader.settings.model.ReaderSettings
 import com.yugentech.quill.reader.settings.repository.ReaderSettingsRepository
 import com.yugentech.quill.reader.repository.book.ReaderBookRepository
@@ -251,6 +252,12 @@ class ReaderViewModel(
     fun updateRealisticPages(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.saveRealisticPages(enabled)
+        }
+    }
+
+    fun updatePaper(paper: PaperSettings) {
+        viewModelScope.launch {
+            preferencesRepository.savePaper(paper)
         }
     }
 

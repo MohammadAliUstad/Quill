@@ -101,6 +101,14 @@
     <string name="reader_theme_dark">डार्क</string>
     <string name="reader_theme_night">रात</string>
     <string name="reader_theme_sepia">सीपिया</string>
+    <string name="reader_theme_paper">काग़ज़</string>
+    <string name="reader_eink">ई-इंक</string>
+    <string name="reader_paper_light">कमरे की रोशनी के अनुसार</string>
+    <string name="reader_paper_match">असली काग़ज़ से मिलाएँ</string>
+    <string name="reader_paper_match_body">जिस रोशनी में आप पढ़ते हैं, उसमें फ़ोन के पास एक सफ़ेद काग़ज़ रखें। स्लाइडर तब तक खिसकाएँ जब तक दोनों एक जैसे न दिखें।</string>
+    <string name="reader_paper_brightness">चमक</string>
+    <string name="reader_paper_warmth">गर्माहट</string>
+    <string name="reader_done">हो गया</string>
     <string name="reader_toc_title">विषय-सूची</string>
     <string name="reader_untitled">बिना शीर्षक</string>
     <string name="reader_page_number">पेज %1$d</string>

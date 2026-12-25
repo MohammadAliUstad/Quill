@@ -48,7 +48,10 @@ import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
 import com.yugentech.quill.reader.R
+import com.yugentech.quill.reader.ui.components.paper.PaperShader
 import androidx.compose.ui.res.stringResource
+
+private val ToolbarShape = RoundedCornerShape(28.dp)
 
 @Composable
 fun SelectionToolbar(
@@ -56,6 +59,7 @@ fun SelectionToolbar(
     isAiraReady: Boolean,
     hazeState: HazeState,
     readerBgIsLight: Boolean = false,
+    onPaper: Boolean = false,
     onHighlight: () -> Unit,
     onAskAira: (String) -> Unit,
     onCopy: (String) -> Unit,
@@ -63,7 +67,11 @@ fun SelectionToolbar(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    val primaryColor = MaterialTheme.colorScheme.primary
+    // On paper it's printed with the page, where there's only ink: a solid patch of it, with the
+    // paper left bare for the actions
+    val bare = Color(PaperShader.PAPER)
+    val primaryColor = if (onPaper) bare else MaterialTheme.colorScheme.primary
+    val plainColor = if (onPaper) bare else MaterialTheme.colorScheme.onSurface
 
     // On light ebook backgrounds the frosted glass blurs to near-white and disappears.
     // Use a more opaque, slightly darker surface so the toolbar stays readable on any theme.
@@ -74,18 +82,21 @@ fun SelectionToolbar(
     }
 
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = ToolbarShape,
         color = Color.Transparent,
         modifier = modifier
             .padding(horizontal = 24.dp)
             .widthIn(max = 360.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .hazeEffect(
-                state = hazeState,
-                style = HazeDefaults.style(
-                    backgroundColor = hazeBackgroundColor,
-                    blurRadius = 14.dp,
-                    noiseFactor = 0.05f
+            .clip(ToolbarShape)
+            .then(
+                if (onPaper) Modifier.background(Color(PaperShader.INK))
+                else Modifier.hazeEffect(
+                    state = hazeState,
+                    style = HazeDefaults.style(
+                        backgroundColor = hazeBackgroundColor,
+                        blurRadius = 14.dp,
+                        noiseFactor = 0.05f
+                    )
                 )
             )
     ) {
@@ -113,7 +124,7 @@ fun SelectionToolbar(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Rounded.Brush,
                 label = stringResource(R.string.reader_highlight),
-                tint = MaterialTheme.colorScheme.tertiary,
+                tint = if (onPaper) bare else MaterialTheme.colorScheme.tertiary,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                     onHighlight()
@@ -124,6 +135,7 @@ fun SelectionToolbar(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Rounded.ContentCopy,
                 label = stringResource(R.string.reader_copy),
+                tint = plainColor,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                     onCopy(selectionInfo.text)
@@ -134,6 +146,7 @@ fun SelectionToolbar(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Rounded.Share,
                 label = stringResource(R.string.reader_share),
+                tint = plainColor,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                     onShare(selectionInfo.text)

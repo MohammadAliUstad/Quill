@@ -101,6 +101,14 @@
     <string name="reader_theme_dark">Escuro</string>
     <string name="reader_theme_night">Noite</string>
     <string name="reader_theme_sepia">Sépia</string>
+    <string name="reader_theme_paper">Papel</string>
+    <string name="reader_eink">Tinta eletrônica</string>
+    <string name="reader_paper_light">Acompanhar a luz do ambiente</string>
+    <string name="reader_paper_match">Igualar ao papel de verdade</string>
+    <string name="reader_paper_match_body">Coloque uma folha de papel branco ao lado do celular, na luz em que você lê. Mova os controles até os dois ficarem iguais.</string>
+    <string name="reader_paper_brightness">Brilho</string>
+    <string name="reader_paper_warmth">Calor</string>
+    <string name="reader_done">Concluir</string>
     <string name="reader_toc_title">Sumário</string>
     <string name="reader_untitled">Sem título</string>
     <string name="reader_page_number">Página %1$d</string>

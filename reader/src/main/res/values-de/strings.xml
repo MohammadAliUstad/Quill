@@ -101,6 +101,14 @@
     <string name="reader_theme_dark">Dunkel</string>
     <string name="reader_theme_night">Nacht</string>
     <string name="reader_theme_sepia">Sepia</string>
+    <string name="reader_theme_paper">Papier</string>
+    <string name="reader_eink">E-Ink</string>
+    <string name="reader_paper_light">An Raumlicht anpassen</string>
+    <string name="reader_paper_match">Mit echtem Papier abgleichen</string>
+    <string name="reader_paper_match_body">Halte ein weißes Blatt Papier neben dein Smartphone, in dem Licht, in dem du liest. Bewege die Regler, bis beide gleich aussehen.</string>
+    <string name="reader_paper_brightness">Helligkeit</string>
+    <string name="reader_paper_warmth">Wärme</string>
+    <string name="reader_done">Fertig</string>
     <string name="reader_toc_title">Inhaltsverzeichnis</string>
     <string name="reader_untitled">Ohne Titel</string>
     <string name="reader_page_number">Seite %1$d</string>

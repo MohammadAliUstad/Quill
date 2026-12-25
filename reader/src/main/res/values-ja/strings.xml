@@ -101,6 +101,14 @@
     <string name="reader_theme_dark">ダーク</string>
     <string name="reader_theme_night">夜</string>
     <string name="reader_theme_sepia">セピア</string>
+    <string name="reader_theme_paper">紙</string>
+    <string name="reader_eink">電子ペーパー</string>
+    <string name="reader_paper_light">部屋の明るさに合わせる</string>
+    <string name="reader_paper_match">本物の紙に合わせる</string>
+    <string name="reader_paper_match_body">いつも読書する明かりの下で、白い紙をスマートフォンの横に置いてください。両方が同じに見えるまでスライダーを動かします。</string>
+    <string name="reader_paper_brightness">明るさ</string>
+    <string name="reader_paper_warmth">暖かさ</string>
+    <string name="reader_done">完了</string>
     <string name="reader_toc_title">目次</string>
     <string name="reader_untitled">無題</string>
     <string name="reader_page_number">%1$d ページ</string>
