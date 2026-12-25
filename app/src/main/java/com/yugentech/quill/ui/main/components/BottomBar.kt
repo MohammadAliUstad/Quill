@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.Column
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandHorizontally
@@ -21,7 +22,6 @@ import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -36,6 +36,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +48,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -58,19 +58,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yugentech.quill.R
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.util.lerp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.annotation.RawRes
@@ -83,10 +83,9 @@ import com.airbnb.lottie.compose.rememberLottieComposition
 import com.airbnb.lottie.compose.rememberLottieDynamicProperties
 import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import kotlinx.coroutines.delay
-import androidx.graphics.shapes.Morph
-import com.yugentech.quill.ui.common.components.BloomShapes
-import com.yugentech.quill.ui.common.components.MorphShape
-import kotlin.random.Random
+import kotlin.math.floor
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** Height of the dock. */
 private val DockHeight: Dp = 64.dp
@@ -107,20 +106,24 @@ private val OpenTabPadding = 14.dp
 private val TabIconSize = 24.dp
 private val TabNameGap = 8.dp
 
-/** How long the + button holds each shape before morphing into the next, at rest and importing. */
-private const val ShapeHoldMillis = 1_600L
-private const val ShapeHoldImportingMillis = 300L
+/** How thin the drop behind the open tab gets when stretched, and how fat when squeezed. */
+private const val DropThinnest = 0.7f
+private const val DropFattest = 1.1f
 
-/** One full turn of the + button's shape, at rest and while books import. */
-private const val TurnMillis = 12_000
-private const val TurnImportingMillis = 2_400
+/** How far past the first and last tab the drop can swing before the dock's end stops it. */
+private val DropOvershoot = 4.dp
+
+/** The drop's front edge runs ahead and its back edge catches up, which is what stretches it. */
+private val DropFrontSpring = spring<Float>(dampingRatio = 0.7f, stiffness = 700f)
+private val DropBackSpring = spring<Float>(dampingRatio = 0.7f, stiffness = 240f)
 
 /** How far the + button shrinks while pressed. */
 private const val PressedScale = 0.9f
 
 /**
  * A floating pill dock of glass over the page ([LocalGlassSource]), as in Sessions and Hajime: each
- * tab is just its animated icon, and the selected one grows into a filled capsule that also spells out its name.
+ * tab is just its animated icon, and the selected one also spells out its name, in a drop of tinted
+ * glass that flows from tab to tab ([LiquidTabs]).
  *
  * Beside it, apart, a round + button imports the reader's own books. It's an action, not a place,
  * so it sits outside the pill and never takes a selected state the way a tab would. While books
@@ -151,9 +154,9 @@ fun BottomBar(
                 .glass(LocalGlassSource.current, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(TabGap),
+            LiquidTabs(
+                selectedIndex = tabs.indexOf(currentTab),
+                isVertical = false,
                 modifier = Modifier.padding(horizontal = DockPadding)
             ) {
                 tabs.forEach { tab ->
@@ -238,10 +241,10 @@ fun SideBar(
                 .glass(LocalGlassSource.current, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.padding(vertical = 8.dp)
+            LiquidTabs(
+                selectedIndex = tabs.indexOf(currentTab),
+                isVertical = true,
+                modifier = Modifier.padding(vertical = DockPadding)
             ) {
                 tabs.forEach { tab ->
                     DockTab(
@@ -266,6 +269,99 @@ fun SideBar(
     }
 }
 
+/**
+ * The dock's tabs in a line, over one drop of tinted glass that marks the open one. When another
+ * tab opens the drop flows over to it: it stretches out across the tabs between, thinner the longer
+ * it gets, then gathers itself there with a small wobble.
+ *
+ * The drop is measured along with the tabs, from where they are in that same frame, so it stays on
+ * them while a name slides out. [tabs] must each be a single element.
+ */
+@Composable
+private fun LiquidTabs(
+    selectedIndex: Int,
+    isVertical: Boolean,
+    modifier: Modifier = Modifier,
+    tabs: @Composable () -> Unit
+) {
+    // Both edges are positions along the tabs: 1.5 is halfway between the second and the third
+    val transition = updateTransition(selectedIndex, label = "dockDrop")
+    val startEdge = transition.animateFloat(
+        transitionSpec = { if (targetState < initialState) DropFrontSpring else DropBackSpring },
+        label = "dockDropStart"
+    ) { it.toFloat() }
+    val endEdge = transition.animateFloat(
+        transitionSpec = { if (targetState > initialState) DropFrontSpring else DropBackSpring },
+        label = "dockDropEnd"
+    ) { it.toFloat() }
+
+    val drop: @Composable () -> Unit = {
+        // Glass of its own on the dock's, in the theme's colour
+        Box(
+            Modifier.glass(
+                source = LocalGlassSource.current,
+                shape = CircleShape,
+                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                refractionHeight = 14.dp,
+                refractionAmount = 22.dp,
+                castShadow = false
+            )
+        )
+    }
+
+    Layout(contents = listOf(drop, tabs), modifier = modifier) { (dropMeasurables, tabMeasurables), constraints ->
+        val placeables = tabMeasurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val lengths = placeables.map { if (isVertical) it.height else it.width }
+        val gap = TabGap.roundToPx()
+        val starts = lengths.runningFold(0) { start, length -> start + length + gap }.dropLast(1)
+        val length = starts.last() + lengths.last()
+        val thickness = placeables.maxOf { if (isVertical) it.width else it.height }
+
+        // Along the tabs, held in by the dock's ends
+        val overshoot = DropOvershoot.toPx()
+        val dropStart = alongTabs(startEdge.value, lengths.size) { starts[it].toFloat() }
+            .coerceIn(-overshoot, length.toFloat())
+        val restLength = alongTabs((startEdge.value + endEdge.value) / 2f, lengths.size) { lengths[it].toFloat() }
+        val dropEnd = alongTabs(endEdge.value, lengths.size) { (starts[it] + lengths[it]).toFloat() }
+            .coerceAtMost(length + overshoot)
+            .coerceAtLeast(dropStart + restLength * DropThinnest)
+
+        // Across them, it keeps its volume: longer is thinner, shorter is fatter
+        val dropLength = dropEnd - dropStart
+        val dropThickness = thickness * sqrt(restLength / dropLength).coerceIn(DropThinnest, DropFattest)
+        val along = dropLength.roundToInt()
+        val across = dropThickness.roundToInt()
+        val dropPlaceable = dropMeasurables.single().measure(
+            if (isVertical) Constraints.fixed(across, along) else Constraints.fixed(along, across)
+        )
+
+        layout(
+            width = if (isVertical) thickness else length,
+            height = if (isVertical) length else thickness
+        ) {
+            // First, so that it's under the tabs
+            val dropAcross = (thickness - across) / 2
+            if (isVertical) dropPlaceable.placeRelative(dropAcross, dropStart.roundToInt())
+            else dropPlaceable.placeRelative(dropStart.roundToInt(), dropAcross)
+
+            placeables.forEachIndexed { i, tab ->
+                if (isVertical) tab.placeRelative((thickness - tab.width) / 2, starts[i])
+                else tab.placeRelative(starts[i], (thickness - tab.height) / 2)
+            }
+        }
+    }
+}
+
+/**
+ * What [valueAt] gives for the tabs either side of [position], blended. A little past the first or
+ * last of [count] tabs, it carries on in the same direction.
+ */
+private inline fun alongTabs(position: Float, count: Int, valueAt: (Int) -> Float): Float {
+    if (count < 2) return valueAt(0)
+    val before = floor(position).toInt().coerceIn(0, count - 2)
+    return lerp(valueAt(before), valueAt(before + 1), position - before)
+}
+
 /** One tab. Without [showLabel] it stays a round icon when selected, for the [SideBar]. */
 @Composable
 private fun DockTab(
@@ -277,11 +373,6 @@ private fun DockTab(
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
-    val container by animateColorAsState(
-        targetValue = if (isSelected) colors.primaryContainer else Color.Transparent,
-        animationSpec = motion.fastEffectsSpec(),
-        label = "dockTabContainer"
-    )
     val content by animateColorAsState(
         targetValue = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant,
         animationSpec = motion.fastEffectsSpec(),
@@ -299,8 +390,7 @@ private fun DockTab(
         modifier = Modifier
             .height(TabHeight)
             .clip(CircleShape)
-            .background(container)
-            // No ripple: the capsule growing is the feedback
+            // No ripple: the drop flowing over is the feedback
             .selectable(
                 selected = isSelected,
                 interactionSource = remember { MutableInteractionSource() },
@@ -313,8 +403,8 @@ private fun DockTab(
     ) {
         CompositionLocalProvider(LocalContentColor provides content) {
             when (tab) {
-                QuillTab.Library -> AnimatedNavIcon(selected = isSelected, avdRes = R.drawable.anim_library_enter)
-                QuillTab.Discover -> AnimatedNavIcon(selected = isSelected, avdRes = R.drawable.avd_explore_enter)
+                QuillTab.Library -> AnimatedNavIcon(selected = isSelected, avdRes = R.drawable.avd_library_enter)
+                QuillTab.Discover -> AnimatedNavIcon(selected = isSelected, avdRes = R.drawable.avd_discover_enter)
                 QuillTab.Insights -> AnimatedNavIcon(selected = isSelected, avdRes = R.drawable.avd_insights_enter)
                 // The cog from Sessions' dock, a Lottie rather than an animated vector
                 QuillTab.Settings -> LottieNavIcon(selected = isSelected, animation = R.raw.settings)
@@ -341,65 +431,24 @@ private fun DockTab(
 }
 
 /**
- * The + beside the dock, a little smaller than it, filled in the theme's primary colour. It's never
- * still: it holds one of [BloomShapes] for a moment, morphs straight into another (never the same
- * one twice in a row, never back through a circle), and turns slowly the whole time. While books
- * are importing it morphs and turns faster, which is its progress indicator, and can't be pressed
- * again. Pressed, it shrinks a touch under the ripple.
+ * The + beside the dock: a plain circle of the same clear glass, a little smaller than it, with the
+ * + in the colour of the tabs that aren't open. While books are importing a spinner takes its place,
+ * and it can't be pressed again. Pressed, it shrinks a touch under the ripple.
  */
 @Composable
 private fun ImportButton(
     isImporting: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val description = stringResource(R.string.import_books)
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val currentlyImporting by rememberUpdatedState(isImporting)
-
-    // From one shape to the next. When a morph lands, the next one starts from where it ended, so
-    // the outline carries on without a jump
-    var fromShape by remember { mutableIntStateOf(Random.nextInt(BloomShapes.size)) }
-    var toShape by remember { mutableIntStateOf(otherShapeThan(fromShape)) }
-    val morphProgress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(if (currentlyImporting) ShapeHoldImportingMillis else ShapeHoldMillis)
-            morphProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = if (currentlyImporting) Spring.StiffnessMediumLow else Spring.StiffnessLow
-                )
-            )
-            fromShape = toShape
-            toShape = otherShapeThan(fromShape)
-            morphProgress.snapTo(0f)
-        }
-    }
-    val morph = remember(fromShape, toShape) { Morph(BloomShapes[fromShape], BloomShapes[toShape]) }
-
-    // A steady turn, quicker while importing. Each change of pace carries on from the current
-    // angle, so the shape never jumps
-    val turn = remember { Animatable(0f) }
-    LaunchedEffect(isImporting) {
-        turn.snapTo(turn.value % 360f)
-        val millis = if (isImporting) TurnImportingMillis else TurnMillis
-        while (true) {
-            turn.animateTo(
-                targetValue = turn.value + 360f,
-                animationSpec = tween(durationMillis = millis, easing = LinearEasing)
-            )
-        }
-    }
-
     val scale by animateFloatAsState(
         targetValue = if (isPressed) PressedScale else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "importPressScale"
     )
-
-    val shape = MorphShape(morph, morphProgress.value, turn.value)
 
     Box(
         contentAlignment = Alignment.Center,
@@ -409,29 +458,33 @@ private fun ImportButton(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.primary)
+            .glass(LocalGlassSource.current, CircleShape)
+            .clip(CircleShape)
             .clickable(
                 interactionSource = interactionSource,
-                indication = ripple(color = MaterialTheme.colorScheme.onPrimary),
+                indication = ripple(color = colors.onSurfaceVariant),
                 enabled = !isImporting,
                 role = Role.Button,
                 onClick = onClick
             )
             .semantics { contentDescription = description }
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Add,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary
-        )
+        Crossfade(targetState = isImporting, label = "importIcon") { importing ->
+            if (importing) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(TabIconSize),
+                    color = colors.onSurfaceVariant,
+                    strokeWidth = 2.5.dp
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant
+                )
+            }
+        }
     }
-}
-
-/** Any of [BloomShapes] but the one at [index]. */
-private fun otherShapeThan(index: Int): Int {
-    val next = Random.nextInt(BloomShapes.size - 1)
-    return if (next >= index) next + 1 else next
 }
 
 @Composable

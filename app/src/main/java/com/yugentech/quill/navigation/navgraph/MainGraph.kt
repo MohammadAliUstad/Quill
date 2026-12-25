@@ -62,9 +62,6 @@ fun NavGraphBuilder.mainGraph(
             onAboutClick = {
                 navController.navigate(AppScreen.About.route) { launchSingleTop = true }
             },
-            onAppearanceClick = {
-                navController.navigate(AppScreen.Appearance.route) { launchSingleTop = true }
-            },
             onManageStorage = {
                 navController.navigate(AppScreen.Storage.route) { launchSingleTop = true }
             },

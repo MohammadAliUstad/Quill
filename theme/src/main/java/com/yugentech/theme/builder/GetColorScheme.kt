@@ -1,75 +1,21 @@
 package com.yugentech.theme.builder
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import com.yugentech.theme.AppColorSchemes
-import com.yugentech.theme.models.ColorTheme
-import com.yugentech.theme.models.ThemeConfiguration
-import com.yugentech.theme.models.ThemeMode
 
-@Composable
-fun getColorScheme(
-    themeConfiguration: ThemeConfiguration,
-    isSystemInDarkTheme: Boolean = isSystemInDarkTheme()
-): ColorScheme {
+private val Dark = AppColorSchemes.QuillDarkColorScheme.deepenSurfaces(fraction = 0.12f)
+private val Amoled = Dark.toAmoled()
 
-    val isDarkMode = when (themeConfiguration.themeMode) {
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-        ThemeMode.SYSTEM -> isSystemInDarkTheme
-    }
-
-    var baseScheme = when (themeConfiguration.colorTheme) {
-        ColorTheme.DYNAMIC -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val context = LocalContext.current
-                if (isDarkMode) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            } else {
-                if (isDarkMode) AppColorSchemes.CanyonDarkColorScheme else AppColorSchemes.CanyonLightColorScheme
-            }
-        }
-
-        ColorTheme.TWILIGHT ->
-            if (isDarkMode) AppColorSchemes.TwilightDarkColorScheme else AppColorSchemes.TwilightLightColorScheme
-
-        ColorTheme.QUILL ->
-            if (isDarkMode) AppColorSchemes.QuillDarkColorScheme else AppColorSchemes.QuillLightColorScheme
-
-        ColorTheme.CANYON ->
-            if (isDarkMode) AppColorSchemes.CanyonDarkColorScheme else AppColorSchemes.CanyonLightColorScheme
-
-        ColorTheme.HARVEST ->
-            if (isDarkMode) AppColorSchemes.HarvestDarkColorScheme else AppColorSchemes.HarvestLightColorScheme
-
-        ColorTheme.LAGOON ->
-            if (isDarkMode) AppColorSchemes.LagoonDarkColorScheme else AppColorSchemes.LagoonLightColorScheme
-
-        ColorTheme.ALPINE ->
-            if (isDarkMode) AppColorSchemes.AlpineDarkColorScheme else AppColorSchemes.AlpineLightColorScheme
-
-        ColorTheme.SAKURA ->
-            if (isDarkMode) AppColorSchemes.SakuraDarkColorScheme else AppColorSchemes.SakuraLightColorScheme
-    }
-
-    if (isDarkMode && themeConfiguration.colorTheme != ColorTheme.DYNAMIC) {
-        baseScheme = baseScheme.deepenSurfaces(fraction = 0.12f)
-    }
-
-    return if (isDarkMode && themeConfiguration.isAmoledMode) {
-        baseScheme.toAmoled()
-    } else {
-        baseScheme
-    }
+/** The app's colours; [isAmoled] turns the dark ones black. */
+fun getColorScheme(isDark: Boolean, isAmoled: Boolean): ColorScheme = when {
+    !isDark -> AppColorSchemes.QuillLightColorScheme
+    isAmoled -> Amoled
+    else -> Dark
 }
 
-fun ColorScheme.deepenSurfaces(fraction: Float): ColorScheme {
+private fun ColorScheme.deepenSurfaces(fraction: Float): ColorScheme {
     return this.copy(
         background = lerp(this.background, Color.Black, fraction),
         surface = lerp(this.surface, Color.Black, fraction),
@@ -87,8 +33,8 @@ fun ColorScheme.deepenSurfaces(fraction: Float): ColorScheme {
     )
 }
 
-fun ColorScheme.toAmoled(): ColorScheme {
-    return this.copy(
+private fun ColorScheme.toAmoled(): ColorScheme {
+    return copy(
         background = Color.Black,
         surface = Color.Black,
         surfaceContainerLowest = Color.Black,

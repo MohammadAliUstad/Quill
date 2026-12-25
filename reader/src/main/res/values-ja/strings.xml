@@ -74,8 +74,8 @@
     <string name="reader_back">戻る</string>
     <string name="reader_toc">目次</string>
     <string name="reader_settings">設定</string>
-    <string name="reader_display_settings">表示設定</string>
-    <string name="reader_display_settings_subtitle">文字サイズ、レイアウト、見た目をカスタマイズ</string>
+    <string name="reader_page_settings">ページ</string>
+    <string name="reader_text_settings">テキスト</string>
     <string name="reader_reading_mode">読書モード</string>
     <string name="reader_paged">ページ</string>
     <string name="reader_realistic">リアル</string>
@@ -94,7 +94,7 @@
     <string name="reader_volume_navigation">音量ボタンでページ移動</string>
     <string name="reader_volume_navigation_subtitle">本体の音量ボタンでページをめくる</string>
     <string name="reader_reset_defaults">デフォルトに戻す</string>
-    <string name="reader_reset_defaults_body">読書設定をすべて元の状態に戻しますか？</string>
+    <string name="reader_reset_defaults_body">このシートの設定をデフォルトに戻しますか？</string>
     <string name="reader_reset">リセット</string>
     <string name="reader_cancel">キャンセル</string>
     <string name="reader_theme_light">ライト</string>

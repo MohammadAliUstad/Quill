@@ -42,7 +42,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yugentech.quill.R
-import com.yugentech.theme.SheetTheme
 import com.yugentech.quill.ui.common.util.getTitleForCategory
 import kotlinx.coroutines.launch
 
@@ -73,66 +72,64 @@ fun SubjectsSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = isCompactHeight())
     val scope = rememberCoroutineScope()
 
-    SheetTheme {
-        ModalBottomSheet(
-            onDismissRequest = onDismiss,
-            sheetState = sheetState,
-            dragHandle = {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
+                    .padding(vertical = 22.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {}
+                        .size(width = 32.dp, height = 6.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            shape = CircleShape
                         )
-                        .padding(vertical = 22.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 32.dp, height = 6.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                shape = CircleShape
-                            )
-                    )
-                }
+                )
             }
+        }
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+            Text(
+                text = stringResource(R.string.browse_by_subject),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = stringResource(R.string.browse_by_subject_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(if (isLandscape()) 3 else 2),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            // The sheet already keeps clear of the navigation bar
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
-            Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-                Text(
-                    text = stringResource(R.string.browse_by_subject),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = stringResource(R.string.browse_by_subject_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(if (isLandscape()) 3 else 2),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                // The sheet already keeps clear of the navigation bar
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
-            ) {
-                itemsIndexed(subjects, key = { _, subject -> subject }) { index, subject ->
-                    SubjectItem(
-                        subject = subject,
-                        index = index,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                            scope.launch { sheetState.hide() }.invokeOnCompletion {
-                                onDismiss()
-                                onSubjectClick(subject)
-                            }
+            itemsIndexed(subjects, key = { _, subject -> subject }) { index, subject ->
+                SubjectItem(
+                    subject = subject,
+                    index = index,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                        scope.launch { sheetState.hide() }.invokeOnCompletion {
+                            onDismiss()
+                            onSubjectClick(subject)
                         }
-                    )
-                }
+                    }
+                )
             }
         }
     }

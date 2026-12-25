@@ -30,7 +30,7 @@ sealed interface AnnouncementAction {
     /** Open an external web URL. */
     data class OpenUrl(val url: String) : AnnouncementAction
 
-    /** Navigate to an in-app route (e.g. AppScreen.Appearance.route). */
+    /** Navigate to an in-app route (e.g. AppScreen.Language.route). */
     data class OpenRoute(val route: String) : AnnouncementAction
 }
 

@@ -3,7 +3,6 @@ package com.yugentech.quill.ui.book.bookDetails.components
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
-import com.yugentech.theme.SheetTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -82,138 +81,136 @@ fun CategorySelectionSheet(
 
     var pendingCategory by rememberSaveable { mutableStateOf(currentCategory) }
 
-    SheetTheme {
-        ModalBottomSheet(
-            onDismissRequest = onDismiss,
-            sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            dragHandle = {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
+                    .padding(vertical = 22.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {}
+                        .size(width = 32.dp, height = 6.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            shape = CircleShape
                         )
-                        .padding(vertical = 22.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 32.dp, height = 6.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                shape = CircleShape
-                            )
-                    )
-                }
+                )
             }
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 40.dp)
         ) {
+            Text(
+                text = stringResource(R.string.move_to_category),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 40.dp)
+                    .selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xxs)
             ) {
-                Text(
-                    text = stringResource(R.string.move_to_category),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                allCategories.forEachIndexed { index, category ->
+                    CategoryListItem(
+                        name = shelfTitle(category.name),
+                        isDefault = category.name == SHELF,
+                        isSelected = category.name == pendingCategory,
+                        index = index,
+                        totalCount = allCategories.size,
+                        onClick = { pendingCategory = category.name }
+                    )
+                }
+            }
 
-                Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = onGoToCategoriesClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(ACTION_STACK_HEIGHT),
+                    shape = RoundedCornerShape(MaterialTheme.corners.medium),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.more_manage_categories),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
+                }
 
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableGroup(),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xxs)
-                ) {
-                    allCategories.forEachIndexed { index, category ->
-                        CategoryListItem(
-                            name = shelfTitle(category.name),
-                            isDefault = category.name == SHELF,
-                            isSelected = category.name == pendingCategory,
-                            index = index,
-                            totalCount = allCategories.size,
-                            onClick = { pendingCategory = category.name }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        .weight(1f)
+                        .height(ACTION_STACK_HEIGHT),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(
-                        onClick = onGoToCategoriesClick,
+                        onClick = onRemoveClick,
                         modifier = Modifier
-                            .weight(1f)
-                            .height(ACTION_STACK_HEIGHT),
-                        shape = RoundedCornerShape(MaterialTheme.corners.medium),
+                            .fillMaxWidth()
+                            .weight(1f),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                         )
                     ) {
                         Text(
-                            text = stringResource(R.string.more_manage_categories),
+                            text = stringResource(R.string.remove),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center
+                            maxLines = 1
                         )
                     }
 
-                    Column(
+                    Button(
+                        onClick = {
+                            onCategorySelected(pendingCategory)
+                            onDismiss()
+                        },
                         modifier = Modifier
-                            .weight(1f)
-                            .height(ACTION_STACK_HEIGHT),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .fillMaxWidth()
+                            .weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
                     ) {
-                        Button(
-                            onClick = onRemoveClick,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        ) {
-                            Text(
-                                text = stringResource(R.string.remove),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
-                            )
-                        }
-
-                        Button(
-                            onClick = {
-                                onCategorySelected(pendingCategory)
-                                onDismiss()
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            )
-                        ) {
-                            Text(
-                                text = stringResource(R.string.save),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.save),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
                     }
                 }
             }

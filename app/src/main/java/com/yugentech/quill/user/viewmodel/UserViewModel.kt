@@ -54,15 +54,12 @@ class UserViewModel(
             .launchIn(viewModelScope)
     }
 
-    // Used by the name and avatar sheets on the Settings screen's profile card.
-    fun updateName(name: String) {
+    // Used by the profile sheet on the Settings screen. Saved together: two saves, each from the same
+    // old copy of the user, would undo one another. A null name keeps the one they have.
+    fun updateProfile(name: String?, avatarId: Int) {
         val user = _uiState.value.user ?: return
-        if (name != user.name) viewModelScope.launch { upsertUser(user.copy(name = name)) }
-    }
-
-    fun updateAvatar(avatarId: Int) {
-        val user = _uiState.value.user ?: return
-        if (avatarId != user.avatarId) viewModelScope.launch { upsertUser(user.copy(avatarId = avatarId)) }
+        val updated = user.copy(name = name ?: user.name, avatarId = avatarId)
+        if (updated != user) viewModelScope.launch { upsertUser(updated) }
     }
 
     suspend fun upsertUser(userData: UserData) {

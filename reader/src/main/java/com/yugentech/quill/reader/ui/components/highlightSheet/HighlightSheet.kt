@@ -5,7 +5,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.AnimatedVisibility
-import com.yugentech.theme.SheetTheme
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -82,112 +81,110 @@ fun HighlightSheet(
         defaultColors.find { it.toArgb() == selectedColorInt } ?: defaultColors[0]
     }
 
-    SheetTheme {
-        ModalBottomSheet(
-            onDismissRequest = onDismiss,
-            sheetState = sheetState,
-            shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            dragHandle = {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
+                    .padding(vertical = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {}
+                        .size(width = 32.dp, height = 4.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                            shape = CircleShape
                         )
-                        .padding(vertical = 16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 32.dp, height = 4.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                                shape = CircleShape
-                            )
+                )
+            }
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 36.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.reader_highlight),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                Text(
+                    text = buildAnnotatedString {
+                        append("The sky above the port was ")
+                        withStyle(SpanStyle(background = selectedColor.copy(alpha = 0.5f))) {
+                            append("the color of television")
+                        }
+                        append(", tuned to a dead channel.")
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.reader_choose_color),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                defaultColors.forEach { color ->
+                    HighlightColorSwatch(
+                        color = color,
+                        isSelected = selectedColorInt == color.toArgb(),
+                        onClick = {
+                            if (selectedColorInt != color.toArgb()) {
+                                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            }
+                            selectedColorInt = color.toArgb()
+                        }
                     )
                 }
             }
-        ) {
-            Column(
+
+            Button(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onSave(selectedColorInt)
+                },
+                // The same size and shape as onboarding's Continue button
+                shape = CircleShape,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                    .height(58.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.reader_highlight),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = stringResource(R.string.reader_save_highlight),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
                 )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
-                ) {
-                    Text(
-                        text = buildAnnotatedString {
-                            append("The sky above the port was ")
-                            withStyle(SpanStyle(background = selectedColor.copy(alpha = 0.5f))) {
-                                append("the color of television")
-                            }
-                            append(", tuned to a dead channel.")
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.reader_choose_color),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    defaultColors.forEach { color ->
-                        HighlightColorSwatch(
-                            color = color,
-                            isSelected = selectedColorInt == color.toArgb(),
-                            onClick = {
-                                if (selectedColorInt != color.toArgb()) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                }
-                                selectedColorInt = color.toArgb()
-                            }
-                        )
-                    }
-                }
-
-                Button(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onSave(selectedColorInt)
-                    },
-                    // The same size and shape as onboarding's Continue button
-                    shape = CircleShape,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(58.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.reader_save_highlight),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
-                    )
-                }
             }
         }
     }

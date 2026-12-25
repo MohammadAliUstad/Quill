@@ -74,8 +74,8 @@
     <string name="reader_back">뒤로</string>
     <string name="reader_toc">목차</string>
     <string name="reader_settings">설정</string>
-    <string name="reader_display_settings">화면 설정</string>
-    <string name="reader_display_settings_subtitle">글자 크기, 레이아웃, 모양을 원하는 대로 바꾸세요</string>
+    <string name="reader_page_settings">페이지</string>
+    <string name="reader_text_settings">텍스트</string>
     <string name="reader_reading_mode">읽기 모드</string>
     <string name="reader_paged">페이지</string>
     <string name="reader_realistic">실제처럼</string>
@@ -94,7 +94,7 @@
     <string name="reader_volume_navigation">볼륨 버튼으로 이동</string>
     <string name="reader_volume_navigation_subtitle">볼륨 버튼으로 페이지 넘기기</string>
     <string name="reader_reset_defaults">기본값으로 재설정</string>
-    <string name="reader_reset_defaults_body">모든 독서 설정을 원래 상태로 되돌릴까요?</string>
+    <string name="reader_reset_defaults_body">이 시트의 설정을 기본값으로 되돌릴까요?</string>
     <string name="reader_reset">재설정</string>
     <string name="reader_cancel">취소</string>
     <string name="reader_theme_light">라이트</string>

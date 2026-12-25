@@ -4,15 +4,25 @@ import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.core.graphics.createBitmap
 import androidx.core.view.isVisible
+import com.yugentech.quill.reader.ui.components.paper.GHOST_SCALE
+import com.yugentech.quill.reader.ui.components.paper.PaperShader
 import com.yugentech.quill.reader.ui.components.paper.PaperSheet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -24,6 +34,7 @@ import timber.log.Timber
 import kotlin.coroutines.resume
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.roundToInt
 
 /** How long the book gets to show its next page. Into a chapter that's still loading takes longest. */
 private const val ARRIVAL_TIMEOUT_MS = 1500L
@@ -45,6 +56,14 @@ private const val FULL_RUSH = 7f
 
 /** How slowly the bowing follows the speed, in ms. Paper takes a moment to give and recover. */
 private const val RUSH_MS = 80f
+
+/** How long the book gets to lay itself out, and to come to rest, before the next page is peeked at. */
+private const val LAYOUT_MS = 700L
+private const val REST_MS = 120L
+
+/** How often, and how many times, to try again while the next page isn't ready. */
+private const val PEEK_AGAIN_MS = 400L
+private const val PEEK_TRIES = 12
 
 /** A flick at least this fast (dp per second) turns the page however short it was. */
 private const val FLING_DP = 350f
@@ -114,7 +133,7 @@ internal class PageTurnController(
         }
 
     var paperColor: Int = Color.BLACK
-    var navigator: EpubNavigatorFragment? = null
+    var navigator by mutableStateOf<EpubNavigatorFragment?>(null)
 
     /** The paper the book is printed on, in Paper mode. */
     var paper: PaperSheet? = null
@@ -136,6 +155,9 @@ internal class PageTurnController(
 
     private var pageCopy: Bitmap? = null
     private var underCopy: Bitmap? = null
+
+    /** The page that what [paper] shows through belongs to. */
+    private var peekedFrom: String? = null
 
     /**
      * Whether a turn that was let go is falling back. The book is still on the other page under it,
@@ -259,6 +281,7 @@ internal class PageTurnController(
         }
 
         sheet?.turned(leaving, turn.forward)
+        peekedFrom = currentWebView()?.let(::placeIn)
         if (sheet?.eInk == true) {
             change(turn, sheet, view)
             return
@@ -375,6 +398,7 @@ internal class PageTurnController(
             currentWebView()?.let { move(nav, it, !turn.forward) }
             paper?.let {
                 it.turnedBack(turn.forward)
+                peekedFrom = currentWebView()?.let(::placeIn)
                 awaitFrame()
                 awaitFrame()
             }
@@ -411,6 +435,82 @@ internal class PageTurnController(
         pageCopy = null
         underCopy = null
     }
+
+    // ── The page underneath ───────────────────────────────────────────────────────────────────
+
+    /** Keeps [sheet] supplied with the pages lying under the one being read, for as long as it runs. */
+    suspend fun lookAhead(sheet: PaperSheet) {
+        sheet.clear()
+        peekedFrom = null
+        if (!sheet.isFull) return
+        // The book may still be laying itself out
+        delay(LAYOUT_MS)
+        snapshotFlow { navigator }.collectLatest { nav ->
+            nav?.currentLocator?.collectLatest {
+                delay(REST_MS)
+                repeat(PEEK_TRIES) {
+                    if (peekUnder(sheet)) return@collectLatest
+                    delay(PEEK_AGAIN_MS)
+                }
+            }
+        }
+    }
+
+    /** Finds the pages that are still missing. False if the book wasn't ready to show them. */
+    private suspend fun peekUnder(sheet: PaperSheet): Boolean {
+        val web = currentWebView() ?: return false
+        val place = placeIn(web)
+        if (place != peekedFrom) {
+            // The book got here some other way than by a turn
+            sheet.clear()
+            peekedFrom = place
+        }
+        var isDone = true
+        // The page after next first: it's needed for the next turn, and showing the other takes a while
+        for (ahead in 2 downTo 1) {
+            if ((if (ahead == 1) sheet.ghost else sheet.ghostAfter) != null) continue
+            val here = web.peek(ahead, fromStart = false, rightToLeft, GHOST_SCALE) ?: return false
+            var picture = here.picture
+            if (ahead > here.pagesLeft) {
+                val onward = if (rightToLeft) -1 else 1
+                val next = webViewAt(onward)
+                if (next == null) {
+                    if (navigator?.let { hasPage(web, it, forward = true) } == true) isDone = false
+                    continue
+                }
+                picture = (next.peek(ahead - here.pagesLeft - 1, fromStart = true, rightToLeft, GHOST_SCALE)
+                    ?: return false).picture
+            }
+            if (picture == null) continue
+            val page = pageWith(picture, web) ?: return false
+            // The book may have moved on in the meantime
+            if (peekedFrom != place || currentWebView()?.let(::placeIn) != place) return false
+            if (ahead == 1) sheet.showNext(page) else sheet.keepAfterNext(page)
+        }
+        return isDone
+    }
+
+    /** The whole page, margins included, with [text] where the book has it. */
+    private fun pageWith(text: Bitmap, web: WebView): Bitmap? {
+        val view = curlView?.takeIf { it.width > 0 && it.height > 0 } ?: return null
+        val at = IntArray(2)
+        val origin = IntArray(2)
+        web.getLocationInWindow(at)
+        view.getLocationInWindow(origin)
+        val left = (at[0] - origin[0]).toFloat()
+        val top = (at[1] - origin[1]).toFloat()
+        val page = createBitmap(view.width / GHOST_SCALE, view.height / GHOST_SCALE)
+        Canvas(page).apply {
+            drawColor(PaperShader.PAPER)
+            scale(1f / GHOST_SCALE, 1f / GHOST_SCALE)
+            val place = RectF(left, top, left + web.width, top + web.height)
+            drawBitmap(text, null, place, Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+        return page
+    }
+
+    private fun placeIn(web: WebView): String =
+        "${web.url} ${if (web.width > 0) (web.scrollX / web.width.toFloat()).roundToInt() else 0}"
 
     // ── The book ──────────────────────────────────────────────────────────────────────────────
 
@@ -455,11 +555,14 @@ internal class PageTurnController(
     fun scrolledBy(): Int = currentWebView()?.scrollY ?: 0
 
     /** Readium keeps the chapters on either side loaded too: the one being read is in the middle. */
-    private fun currentWebView(): WebView? {
+    private fun currentWebView(): WebView? = webViewAt(0)
+
+    /** The chapter [chaptersOn] screens to the right of what's showing, if it's loaded. */
+    private fun webViewAt(chaptersOn: Int): WebView? {
         val pages = book ?: return null
         val place = IntArray(2)
         pages.getLocationInWindow(place)
-        val middle = place[0] + pages.width / 2
+        val middle = place[0] + pages.width / 2 + chaptersOn * pages.width
 
         fun find(view: View): WebView? {
             if (view is WebView) {

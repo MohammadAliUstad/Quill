@@ -32,12 +32,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import com.yugentech.quill.R
 import androidx.compose.ui.res.stringResource
 
+/** Quill's floating button: an icon with its name beside it, and just the icon while scrolling down. */
 @Composable
 fun ResumeFab(
     visible: Boolean,
@@ -45,6 +47,39 @@ fun ResumeFab(
     onClick: () -> Unit,
     icon: ImageVector = Icons.AutoMirrored.Filled.MenuBook,
     label: String = stringResource(R.string.onboarding_continue)
+) {
+    CollapsingFab(
+        visible = visible,
+        isScrollingDown = isScrollingDown,
+        onClick = onClick,
+        contentPadding = 16.dp,
+        icon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(26.dp)
+            )
+        },
+        label = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 12.dp)
+            )
+        }
+    )
+}
+
+/** The button itself, for whatever goes in it: [ResumeFab]'s icon, or [AiraFab]'s face. */
+@Composable
+internal fun CollapsingFab(
+    visible: Boolean,
+    isScrollingDown: Boolean,
+    onClick: () -> Unit,
+    contentPadding: Dp,
+    icon: @Composable () -> Unit,
+    label: @Composable () -> Unit
 ) {
     var isVisible by remember { mutableStateOf(visible) }
     var isExpanded by remember { mutableStateOf(true) }
@@ -84,15 +119,11 @@ fun ResumeFab(
                 .widthIn(min = 64.dp)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = contentPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    modifier = Modifier.size(26.dp)
-                )
+                icon()
                 AnimatedVisibility(
                     visible = isExpanded,
                     enter = fadeIn(animationSpec = tween(200)) + expandHorizontally(
@@ -104,12 +135,7 @@ fun ResumeFab(
                         shrinkTowards = Alignment.Start
                     )
                 ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 12.dp)
-                    )
+                    label()
                 }
             }
         }

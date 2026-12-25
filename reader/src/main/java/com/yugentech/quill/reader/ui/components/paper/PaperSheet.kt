@@ -10,6 +10,8 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -21,10 +23,13 @@ import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.RenderEffect as ComposeRenderEffect
 
-/** How much smaller the picture of the last page is kept. It's only ever seen faintly, and soft. */
-private const val GHOST_SCALE = 4
+/** How much smaller the picture of the next page is kept. It's only ever seen faintly. */
+internal const val GHOST_SCALE = 2
 
-/** E-ink clears away what earlier pages left behind once in this many turns. */
+/** How long the next page takes to show through, if it wasn't known in time for the turn. */
+private const val APPEARS_MS = 400
+
+/** E-ink flashes to clean its screen once in this many turns. */
 private const val REFRESH_EVERY = 6
 private const val REFRESH_MS = 90L
 
@@ -41,8 +46,8 @@ internal class PaperFrame(
 )
 
 /**
- * The sheet of paper being read: the light on it, its own patch of grain, and what the last page
- * left on it.
+ * The sheet of paper being read: the light on it, its own patch of grain, and the page lying under
+ * it, which shows through.
  */
 @Stable
 internal class PaperSheet(val grain: Bitmap) {
@@ -63,9 +68,13 @@ internal class PaperSheet(val grain: Bitmap) {
     /** How far the page is scrolled, so that the grain moves with the text. */
     var scrolled by mutableIntStateOf(0)
 
+    /** The next page, which shows through this one, and the page after that. */
     var ghost by mutableStateOf<Bitmap?>(null)
         private set
-    private var ghostBefore: Bitmap? = null
+    var ghostAfter: Bitmap? = null
+        private set
+    private var ghostsBefore: Pair<Bitmap?, Bitmap?> = null to null
+    private var appeared by mutableFloatStateOf(1f)
 
     private var swap by mutableFloatStateOf(0f)
     private var turnsSinceRefresh = 0
@@ -75,27 +84,51 @@ internal class PaperSheet(val grain: Bitmap) {
     /** The book has moved on (or back) from the page in the picture. */
     fun turned(leaving: Bitmap, forward: Boolean) {
         number += if (forward) 1 else -1
-        ghostBefore = ghost
-        if (isFull) ghost = ghostOf(leaving, mirrored = !eInk)
+        ghostsBefore = ghost to ghostAfter
+        if (!isFull) return
+        if (forward) {
+            ghost = ghostAfter
+            ghostAfter = null
+        } else {
+            ghostAfter = ghost
+            ghost = ghostOf(leaving)
+        }
     }
 
     /** The turn was let go, and the book is back on the page it left. */
     fun turnedBack(forward: Boolean) {
         number -= if (forward) 1 else -1
-        ghost = ghostBefore
-        ghostBefore = null
+        ghost = ghostsBefore.first
+        ghostAfter = ghostsBefore.second
+        ghostsBefore = null to null
     }
 
     /** The book went somewhere else altogether. */
     fun clear() {
         ghost = null
-        ghostBefore = null
+        ghostAfter = null
+        ghostsBefore = null to null
+    }
+
+    /** The next page is known now, and comes to show through gently. */
+    suspend fun showNext(next: Bitmap) {
+        appeared = 0f
+        ghost = next
+        try {
+            animate(0f, 1f, animationSpec = tween(APPEARS_MS)) { value, _ -> appeared = value }
+        } finally {
+            appeared = 1f
+        }
+    }
+
+    fun keepAfterNext(page: Bitmap) {
+        ghostAfter = page
     }
 
     /** Whether it's time for e-ink's flash. Counts the turn it's asked for. */
     fun needsRefresh(): Boolean = isFull && ++turnsSinceRefresh >= REFRESH_EVERY
 
-    /** Swaps black and white for a moment, and leaves the page clean. [shown] once that's drawn. */
+    /** Swaps black and white for a moment. [shown] once that's drawn. */
     suspend fun refresh(shown: suspend () -> Unit) {
         turnsSinceRefresh = 0
         swap = 1f
@@ -103,7 +136,6 @@ internal class PaperSheet(val grain: Bitmap) {
             shown()
             delay(REFRESH_MS)
         } finally {
-            clear()
             swap = 0f
         }
     }
@@ -118,16 +150,13 @@ internal class PaperSheet(val grain: Bitmap) {
         underPlace = underNumber
     )
 
-    private val ghostStrength: Float
-        get() = if (eInk) PaperShader.LEFT_BEHIND else PaperShader.SHOWS_THROUGH
+    private val ghostStrength: Float get() = PaperShader.SHOWS_THROUGH * appeared
 
-    private fun ghostOf(page: Bitmap, mirrored: Boolean): Bitmap {
+    private fun ghostOf(page: Bitmap): Bitmap {
         val small = createBitmap(
             (page.width / GHOST_SCALE).coerceAtLeast(1), (page.height / GHOST_SCALE).coerceAtLeast(1)
         )
         Canvas(small).apply {
-            // What shows through paper is on its other side
-            if (mirrored) scale(-1f, 1f, small.width / 2f, 0f)
             scale(small.width / page.width.toFloat(), small.height / page.height.toFloat())
             drawBitmap(page, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
         }
@@ -148,7 +177,7 @@ internal class PaperSheet(val grain: Bitmap) {
         shader.setFloatUniform("uSwap", swap)
         val place = placeOf(number)
         shader.setFloatUniform("uPlace", place[0], place[1] + scrolled % PaperGrain.SIZE)
-        if (picture != null) shader.setInputShader("last", stretched(picture, width, height))
+        if (picture != null) shader.setInputShader("next", stretched(picture, width, height))
         return RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
     }
 
@@ -160,7 +189,7 @@ internal class PaperSheet(val grain: Bitmap) {
         setFloatUniform("uPress", 1f)
         setInputBuffer("fibres", BitmapShader(grain, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT))
         val blank = createBitmap(1, 1).apply { eraseColor(PaperShader.PAPER) }
-        setInputShader("last", BitmapShader(blank, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
+        setInputShader("next", BitmapShader(blank, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)

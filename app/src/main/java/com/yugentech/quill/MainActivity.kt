@@ -12,7 +12,6 @@ import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,7 +31,6 @@ import com.yugentech.quill.navigation.host.AppNavHost
 import com.yugentech.quill.theme.viewmodel.ThemeViewModel
 import com.yugentech.theme.QuillTheme
 import com.yugentech.theme.ThemeRevealHost
-import com.yugentech.theme.models.ThemeMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -99,11 +97,7 @@ class MainActivity : FragmentActivity() {
             val themeViewModel: ThemeViewModel = koinViewModel()
             val themeConfiguration by themeViewModel.themeConfiguration.collectAsStateWithLifecycle()
             val hapticsEnabled by themeViewModel.hapticsEnabled.collectAsStateWithLifecycle()
-            val darkTheme = when (themeConfiguration.themeMode) {
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-            }
+            val darkTheme = themeConfiguration.themeMode.isDark()
 
             enableEdgeToEdge(
                 statusBarStyle = if (darkTheme) {

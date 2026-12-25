@@ -56,7 +56,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yugentech.quill.R
-import com.yugentech.theme.WindSongFont
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 
@@ -181,9 +180,7 @@ fun AiraEmptyState(
 
         Text(
             text = "Aira",
-            fontFamily = WindSongFont,
-            fontSize = if (isCompact) 40.sp else 56.sp,
-            fontWeight = FontWeight.Normal,
+            style = if (isCompact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onSurface
         )
     }

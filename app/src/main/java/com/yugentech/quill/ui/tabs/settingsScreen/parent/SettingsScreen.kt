@@ -1,44 +1,24 @@
 package com.yugentech.quill.ui.tabs.settingsScreen.parent
 
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.material3.Surface
-import com.yugentech.quill.theme.viewmodel.ThemeViewModel
-import com.yugentech.quill.ui.tabs.settingsScreen.components.ThemeModePicker
-import com.yugentech.quill.ui.tabs.settingsScreen.components.SettingsCardShape
-import com.yugentech.quill.ui.tabs.settingsScreen.components.SettingsDivider
-import com.yugentech.quill.ui.tabs.settingsScreen.components.SettingsSwitchRow
-import com.yugentech.quill.ui.tabs.settingsScreen.components.SettingsRow
-import com.yugentech.quill.ui.tabs.settingsScreen.components.SettingsSection
-import com.yugentech.quill.ui.tabs.settingsScreen.components.SubscriptionCard
-import com.yugentech.quill.ui.tabs.settingsScreen.components.MeetAiraCard
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.max
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.only
-import com.yugentech.theme.layout.ReadableContentWidth
-import com.yugentech.theme.layout.topBarInsets
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,40 +27,62 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yugentech.quill.R
 import com.yugentech.quill.auth.guest.GuestBackupViewModel
 import com.yugentech.quill.database.model.UserData
-import com.yugentech.quill.ui.about.moreApps.components.MoreFromUsSheet
-import com.yugentech.theme.layout.rememberSmoothScrimBrush
-import com.yugentech.quill.ui.tabs.settingsScreen.components.AvatarPickerSheet
-import com.yugentech.quill.ui.tabs.settingsScreen.components.EditNameSheet
-import com.yugentech.quill.ui.tabs.settingsScreen.components.ProfileCard
-import com.yugentech.quill.ui.tabs.settingsScreen.components.dialogs.AlarmPermissionDialog
-import com.yugentech.quill.ui.tabs.settingsScreen.components.dialogs.BackupResultDialog
-import com.yugentech.quill.ui.tabs.settingsScreen.components.dialogs.ExitGuestDialog
-import com.yugentech.quill.ui.tabs.settingsScreen.components.dialogs.TimerPickerDialog
-import com.yugentech.quill.notification.viewmodel.NotificationViewModel
+import com.yugentech.quill.insights.viewmodel.InsightsViewModel
 import com.yugentech.quill.notification.permission.NotificationAccess
 import com.yugentech.quill.notification.permission.rememberNotificationsAllowed
-import com.yugentech.quill.ui.common.components.NotificationPermissionDialog
+import com.yugentech.quill.notification.viewmodel.NotificationViewModel
+import com.yugentech.quill.theme.viewmodel.ThemeViewModel
+import com.yugentech.quill.ui.about.moreApps.components.MoreFromUsSheet
+import com.yugentech.quill.ui.common.components.NotificationPermissionSheet
+import com.yugentech.quill.ui.common.glow.GlowBackdrop
+import com.yugentech.quill.ui.common.glow.GlowPanelInset
+import com.yugentech.quill.ui.common.glow.GlowTheme
+import com.yugentech.quill.ui.common.glow.GlowTwoLists
+import com.yugentech.quill.ui.common.glow.LocalGlow
+import com.yugentech.quill.ui.common.glow.glowTabSides
+import com.yugentech.quill.ui.common.glow.rememberScrolledFromTop
+import com.yugentech.quill.ui.tabs.settingsScreen.components.AboutSettings
+import com.yugentech.quill.ui.tabs.settingsScreen.components.AlarmPermissionSheet
+import com.yugentech.quill.ui.tabs.settingsScreen.components.BackupResultSheet
+import com.yugentech.quill.ui.tabs.settingsScreen.components.BackupSettings
+import com.yugentech.quill.ui.tabs.settingsScreen.components.ExitGuestSheet
+import com.yugentech.quill.ui.tabs.settingsScreen.components.LibrarySettings
+import com.yugentech.quill.ui.tabs.settingsScreen.components.LookPill
+import com.yugentech.quill.ui.tabs.settingsScreen.components.MainSettings
+import com.yugentech.quill.ui.tabs.settingsScreen.components.MyBooks
+import com.yugentech.quill.ui.tabs.settingsScreen.components.ProfileHeader
+import com.yugentech.quill.ui.tabs.settingsScreen.components.ProfileSheet
+import com.yugentech.quill.ui.tabs.settingsScreen.components.ReminderSettings
+import com.yugentech.quill.ui.tabs.settingsScreen.components.ReminderTimeSheet
+import com.yugentech.quill.ui.tabs.settingsScreen.components.WaysOut
 import com.yugentech.quill.ui.tabs.settingsScreen.viewmodel.SettingsViewModel
-import org.koin.androidx.compose.koinViewModel
-import com.yugentech.quill.localization.AppLocale
-import com.yugentech.quill.R
-import androidx.compose.ui.res.stringResource
+import com.yugentech.theme.LocalThemeReveal
+import com.yugentech.theme.SLOW_FADE_MS
+import com.yugentech.theme.layout.isLandscape
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import org.koin.androidx.compose.koinViewModel
 
+/**
+ * The Settings tab, laid out as Hajime's Me: the reader's profile and numbers (these as in Mynt), how
+ * many books they have, how the app looks, then settings, reminders, about and the ways out.
+ */
 @Composable
 fun SettingsScreen(
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -89,11 +91,9 @@ fun SettingsScreen(
     isIndexingActive: Boolean,
     onSignOut: () -> Unit,
     onExit: () -> Unit,
-    onUpdateName: (String) -> Unit,
-    onUpdateAvatar: (Int) -> Unit,
+    onUpdateProfile: (name: String?, avatarId: Int) -> Unit,
     themeViewModel: ThemeViewModel,
     onAbout: () -> Unit,
-    onAppearance: () -> Unit,
     onManageCategories: () -> Unit,
     onManageStorage: () -> Unit,
     onAboutAira: () -> Unit,
@@ -103,32 +103,35 @@ fun SettingsScreen(
     onMoreApps: () -> Unit,
     onReplayOnboarding: () -> Unit,
     onLanguage: () -> Unit,
+    onOpenInsights: () -> Unit,
     isGuest: Boolean = false,
     onExitGuest: () -> Unit = {},
     notificationViewModel: NotificationViewModel = koinViewModel(),
     settingsViewModel: SettingsViewModel = koinViewModel(),
-    guestBackupViewModel: GuestBackupViewModel = koinViewModel()
+    guestBackupViewModel: GuestBackupViewModel = koinViewModel(),
+    // The Insights tab's own, so its numbers are already worked out
+    insightsViewModel: InsightsViewModel = koinViewModel()
 ) {
     val haptic = LocalHapticFeedback.current
     val notificationConfig by notificationViewModel.notificationConfig.collectAsState()
     val showPermissionDialog by notificationViewModel.showExactAlarmDialog.collectAsStateWithLifecycle()
+    val insights by insightsViewModel.uiState.collectAsStateWithLifecycle()
     val hapticsEnabled by settingsViewModel.hapticsEnabled.collectAsState(initial = true)
 
     fun toggleHaptic(on: Boolean) =
         haptic.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
 
-    var showTimePickerDialog by remember { mutableStateOf(false) }
+    var showTimeSheet by remember { mutableStateOf(false) }
     var showMoreApps by rememberSaveable { mutableStateOf(false) }
-    // The name and avatar are edited in sheets right here (there's no Edit Profile screen).
-    var showNameSheet by rememberSaveable { mutableStateOf(false) }
-    var showAvatarSheet by rememberSaveable { mutableStateOf(false) }
+    // The name and avatar are edited in a sheet right here (there's no Edit Profile screen)
+    var showProfileSheet by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 
     // Returning from the exact-alarm settings screen with the permission granted picks up
     // where the user left off (opens the time picker) instead of needing another tap.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (notificationViewModel.onReturnedFromSettings()) {
-            showTimePickerDialog = true
+            showTimeSheet = true
         }
     }
 
@@ -139,7 +142,7 @@ fun SettingsScreen(
     // Turning the toggle on while the phone blocks notifications sends the user to the permission
     // prompt or to system settings; this finishes turning them on once they come back allowed.
     var enableWhenAllowed by rememberSaveable { mutableStateOf(false) }
-    var showNotificationDialog by remember { mutableStateOf(false) }
+    var showNotificationSheet by remember { mutableStateOf(false) }
     val activity = LocalActivity.current
 
     LaunchedEffect(notificationsAllowed, enableWhenAllowed) {
@@ -158,14 +161,14 @@ fun SettingsScreen(
             // prompt any more (declined twice, or "don't ask again"): only system settings can help.
             val canAskAgain = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
-            if (canAskAgain) enableWhenAllowed = false else showNotificationDialog = true
+            if (canAskAgain) enableWhenAllowed = false else showNotificationSheet = true
         }
     }
 
     // A guest's backup file: saved where they choose, and read back from any file they pick
     // (file managers don't all call .json files JSON, hence the wider list)
     val backupState by guestBackupViewModel.state.collectAsStateWithLifecycle()
-    // Set by "Export and exit" in the exit-guest dialog: once the file is saved, guest mode ends.
+    // Set by "Export and exit" in the exit-guest sheet: once the file is saved, guest mode ends.
     // Cancelling the save or a failed export keeps them in guest mode. Plain remember, not
     // rememberSaveable: the tabs restore saved state, so leaving Settings mid-export would bring
     // this back later and sign them out by surprise. Dropping it there just shows "Backup saved".
@@ -197,127 +200,75 @@ fun SettingsScreen(
     fun launchImport() {
         importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
     }
-    var showExitGuestDialog by remember { mutableStateOf(false) }
+    var showExitGuestSheet by remember { mutableStateOf(false) }
 
     // A guest has no name until they pick one, so they're shown as "Guest"
     val guestName = stringResource(R.string.guest_name)
     val shownUser = if (isGuest && userData.name.isNullOrBlank()) userData.copy(name = guestName) else userData
 
-    val listState = rememberLazyListState()
+    val themeConfiguration by themeViewModel.themeConfiguration.collectAsStateWithLifecycle()
+    val themeReveal = LocalThemeReveal.current
 
-    // One column of cards, centred in what the side dock leaves when there's width to spare
-    val direction = LocalLayoutDirection.current
-    val startTaken = contentPadding.calculateStartPadding(direction)
-    val endTaken = contentPadding.calculateEndPadding(direction)
-    val freeWidth = LocalConfiguration.current.screenWidthDp.dp - startTaken - endTaken
-    val margin = max(8.dp, (freeWidth - ReadableContentWidth) / 2)
-    val statusBar = topBarInsets().asPaddingValues().calculateTopPadding()
-
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = startTaken + margin,
-                end = endTaken + margin,
-                top = statusBar + 20.dp,
-                bottom = contentPadding.calculateBottomPadding() + 16.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    GlowTheme {
+        val glow = LocalGlow.current
+        val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val listState = rememberLazyListState()
+        val settingsState = rememberLazyListState()
+        val scrolled = rememberScrolledFromTop(listState)
+        BoxWithConstraints(
+            contentAlignment = Alignment.TopCenter,
+            modifier = Modifier.fillMaxSize().background(glow.page).clipToBounds()
         ) {
-            item(key = "title") {
-                Text(
-                    text = stringResource(R.string.settings_title),
-                    style = MaterialTheme.typography.displayMedium,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                        .semantics { heading() }
-                )
-            }
-
-            item(key = "profile") {
-                ProfileCard(
-                    userData = shownUser,
-                    streakCount = streakCount,
-                    onEditName = { showNameSheet = true },
-                    onEditAvatar = { showAvatarSheet = true }
-                )
-            }
-
-            // Aira needs an account, so for a guest her card opens her introduction in place of the
-            // subscription screen, and says what an account brings
-            item(key = "aira") { MeetAiraCard(onClick = if (isGuest) onSubscriptions else onAboutAira) }
-            if (!isGuest) {
-                item(key = "subscription") { SubscriptionCard(onClick = onSubscriptions) }
-            }
-            if (isIndexingActive && !isGuest) {
-                item(key = "indexing_queue") {
-                    Surface(
-                        shape = SettingsCardShape,
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.animateItem()
-                    ) {
-                        Box(Modifier.padding(12.dp)) {
-                            SettingsRow(
-                                title = stringResource(R.string.more_indexing),
-                                subtitle = stringResource(R.string.more_indexing_subtitle),
-                                onClick = onViewIndexingQueue
-                            )
-                        }
-                    }
-                }
-            }
-
-            item(key = "appearance") {
-                SettingsSection(title = stringResource(R.string.more_section_appearance)) {
-                    ThemeModePicker(
-                        themeViewModel = themeViewModel,
-                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp)
-                    )
-                    SettingsRow(
-                        title = stringResource(R.string.more_theme_colors),
-                        subtitle = stringResource(R.string.more_theme_colors_subtitle),
-                        onClick = onAppearance
-                    )
-                    SettingsDivider()
-                    SettingsRow(
-                        title = stringResource(R.string.language_title),
-                        subtitle = AppLocale.current(context)?.nativeName
-                            ?: stringResource(R.string.language_system_default),
-                        onClick = onLanguage
+            val landscape = isLandscape()
+            val sides = glowTabSides(maxWidth, contentPadding)
+            GlowBackdrop(topInset = statusBar, scrolled = if (landscape) { { 0f } } else scrolled)
+            val mine: LazyListScope.() -> Unit = {
+                item(key = "profile") {
+                    ProfileHeader(
+                        userData = shownUser,
+                        streak = streakCount,
+                        finishedBooks = insights.report.finishedBooks,
+                        highlights = insights.report.highlights.total,
+                        onEditClick = { showProfileSheet = true }
                     )
                 }
-            }
-
-            item(key = "library") {
-                SettingsSection(title = stringResource(R.string.more_section_library)) {
-                    SettingsRow(
-                        title = stringResource(R.string.more_manage_categories),
-                        subtitle = stringResource(R.string.more_manage_categories_subtitle),
-                        onClick = onManageCategories
-                    )
-                    SettingsDivider()
-                    SettingsRow(
-                        title = stringResource(R.string.more_manage_storage),
-                        subtitle = stringResource(R.string.more_manage_storage_subtitle),
-                        onClick = onManageStorage
-                    )
+                item(key = "books") {
+                    MyBooks(insights = insights, onOpenInsights = onOpenInsights)
                 }
             }
-
-            item(key = "notifications") {
-                SettingsSection(title = stringResource(R.string.more_section_notifications)) {
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.more_enable_notifications),
-                        // Says why it's off when the phone is what's blocking them
-                        subtitle = stringResource(
-                            if (notificationsAllowed) R.string.more_enable_notifications_subtitle
-                            else R.string.more_enable_notifications_blocked
-                        ),
-                        checked = notificationsOn,
-                        onCheckedChange = { enabled ->
+            val settings: LazyListScope.() -> Unit = {
+                item(key = "look") {
+                    LookPill(
+                        config = themeConfiguration,
+                        onChange = { config ->
+                            haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                            val change = { themeViewModel.updateTheme(config) }
+                            themeReveal?.fade(change, SLOW_FADE_MS) ?: change()
+                        },
+                        modifier = Modifier.padding(start = GlowPanelInset, end = GlowPanelInset, top = 8.dp, bottom = 10.dp)
+                    )
+                }
+                item(key = "settings") {
+                    MainSettings(
+                        isGuest = isGuest,
+                        isIndexing = isIndexingActive,
+                        onAiraClick = onAboutAira,
+                        onSubscriptionsClick = onSubscriptions,
+                        onIndexingClick = onViewIndexingQueue,
+                        onLanguageClick = onLanguage
+                    )
+                }
+                item(key = "library") {
+                    LibrarySettings(onCategoriesClick = onManageCategories, onStorageClick = onManageStorage)
+                }
+                item(key = "reminders") {
+                    ReminderSettings(
+                        config = notificationConfig,
+                        allowedByPhone = notificationsAllowed,
+                        notificationsOn = notificationsOn,
+                        reminderTime = notificationViewModel.formatReminderTime(),
+                        hapticsEnabled = hapticsEnabled,
+                        onNotificationsChange = { enabled ->
                             when {
                                 !enabled -> notificationViewModel.setNotificationsEnabled(false)
                                 notificationsAllowed -> notificationViewModel.setNotificationsEnabled(true)
@@ -326,237 +277,180 @@ fun SettingsScreen(
                                     if (NotificationAccess.needsRuntimePermission(context)) {
                                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     } else {
-                                        showNotificationDialog = true
+                                        showNotificationSheet = true
                                     }
                                 }
                             }
                             toggleHaptic(enabled)
-                        }
-                    )
-                    SettingsDivider()
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.more_daily_reminder),
-                        subtitle = notificationViewModel.formatReminderTime(),
-                        checked = notificationConfig.dailyReminderEnabled,
-                        enabled = notificationsOn,
-                        onCheckedChange = { isChecked ->
-                            if (isChecked) {
-                                if (notificationViewModel.canEnableReminders()) showTimePickerDialog = true
+                        },
+                        onDailyReminderChange = { enabled ->
+                            if (enabled) {
+                                if (notificationViewModel.canEnableReminders()) showTimeSheet = true
                             } else {
                                 notificationViewModel.setDailyReminderEnabled(false)
                                 toggleHaptic(false)
                             }
                         },
-                        // The row itself changes the time
-                        onClick = {
-                            if (notificationViewModel.canEnableReminders()) showTimePickerDialog = true
-                        }
-                    )
-                    SettingsDivider()
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.more_playful_reminders),
-                        subtitle = stringResource(R.string.more_playful_reminders_subtitle),
-                        checked = notificationConfig.playfulRemindersEnabled,
-                        enabled = notificationsOn,
-                        onCheckedChange = {
+                        onPickTime = { if (notificationViewModel.canEnableReminders()) showTimeSheet = true },
+                        onPlayfulChange = {
                             notificationViewModel.setPlayfulRemindersEnabled(it)
                             toggleHaptic(it)
-                        }
-                    )
-                    SettingsDivider()
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.more_haptics),
-                        subtitle = stringResource(R.string.more_haptics_subtitle),
-                        checked = hapticsEnabled,
-                        onCheckedChange = {
+                        },
+                        onHapticsChange = {
                             settingsViewModel.setHapticsEnabled(it)
                             toggleHaptic(it)
                         }
                     )
                 }
-            }
-
-            // A library saved to a file and brought back. A guest's lives only on this phone, so
-            // it's their way to keep it; a signed-in user's file also holds what the cloud copy
-            // doesn't (highlights, reading time), and what they import syncs to their account
-            item(key = "backup") {
-                SettingsSection(title = stringResource(R.string.guest_backup_section)) {
-                    SettingsRow(
-                        title = stringResource(R.string.guest_export_title),
-                        subtitle = stringResource(if (isGuest) R.string.guest_export_subtitle else R.string.account_export_subtitle),
-                        onClick = { if (!backupState.busy) launchExport() }
+                item(key = "backup") {
+                    BackupSettings(
+                        isGuest = isGuest,
+                        onExportClick = { if (!backupState.busy) launchExport() },
+                        onImportClick = { if (!backupState.busy) launchImport() }
                     )
-                    SettingsDivider()
-                    SettingsRow(
-                        title = stringResource(R.string.guest_import_title),
-                        subtitle = stringResource(if (isGuest) R.string.guest_import_subtitle else R.string.account_import_subtitle),
-                        onClick = { if (!backupState.busy) launchImport() }
+                }
+                item(key = "about") {
+                    AboutSettings(
+                        onAboutClick = onAbout,
+                        onWhatsNewClick = onWhatsNew,
+                        onReplayOnboardingClick = onReplayOnboarding,
+                        onMoreFromUsClick = { showMoreApps = true }
+                    )
+                }
+                item(key = "session") {
+                    WaysOut(
+                        isGuest = isGuest,
+                        onExitClick = onExit,
+                        onSignOutClick = { if (isGuest) showExitGuestSheet = true else onSignOut() }
                     )
                 }
             }
 
-            item(key = "about") {
-                SettingsSection(title = stringResource(R.string.more_section_about)) {
-                    SettingsRow(
-                        title = stringResource(R.string.more_about_quill),
-                        subtitle = stringResource(R.string.more_version, com.yugentech.quill.BuildConfig.VERSION_NAME),
-                        onClick = onAbout
-                    )
-                    SettingsDivider()
-                    SettingsRow(
-                        title = stringResource(R.string.more_whats_new),
-                        subtitle = stringResource(R.string.more_whats_new_subtitle),
-                        onClick = onWhatsNew
-                    )
-                    SettingsDivider()
-                    SettingsRow(
-                        title = stringResource(R.string.more_replay_onboarding),
-                        subtitle = stringResource(R.string.more_replay_onboarding_subtitle),
-                        onClick = onReplayOnboarding
-                    )
-                    SettingsDivider()
-                    SettingsRow(
-                        title = stringResource(R.string.more_more_from_us),
-                        subtitle = stringResource(R.string.more_more_from_us_subtitle),
-                        onClick = { showMoreApps = true }
-                    )
-                }
-            }
-
-            item(key = "session") {
-                SettingsSection(title = stringResource(R.string.more_section_session)) {
-                    SettingsRow(
-                        title = stringResource(R.string.more_exit),
-                        subtitle = stringResource(R.string.more_exit_subtitle),
-                        onClick = onExit
-                    )
-                    SettingsDivider()
-                    // For a guest, signing out becomes leaving guest mode, which says what it costs
-                    SettingsRow(
-                        title = stringResource(if (isGuest) R.string.guest_exit_title else R.string.more_sign_out),
-                        subtitle = stringResource(if (isGuest) R.string.guest_exit_subtitle else R.string.more_sign_out_subtitle),
-                        titleColor = MaterialTheme.colorScheme.error,
-                        onClick = { if (isGuest) showExitGuestDialog = true else onSignOut() }
-                    )
+            val top = statusBar + if (landscape) 12.dp else 20.dp
+            val bottom = contentPadding.calculateBottomPadding() + 16.dp
+            if (landscape) {
+                GlowTwoLists(
+                    startState = listState,
+                    endState = settingsState,
+                    sides = sides,
+                    top = top - 8.dp,
+                    bottom = bottom,
+                    start = mine,
+                    end = settings
+                )
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = sides.start, end = sides.end, top = top, bottom = bottom)
+                ) {
+                    mine()
+                    settings()
                 }
             }
         }
 
-        // Keeps the status bar readable: fades in as the page scrolls under it
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(statusBar + 24.dp)
-                .graphicsLayer {
-                    alpha = if (listState.firstVisibleItemIndex > 0) 1f
-                    else (listState.firstVisibleItemScrollOffset / 100f).coerceIn(0f, 1f)
-                }
-                .background(rememberSmoothScrimBrush(MaterialTheme.colorScheme.surface))
-        )
-    }
-
-    if (showTimePickerDialog) {
-        TimerPickerDialog(
-            initialHour = notificationConfig.reminderHour,
-            initialMinute = notificationConfig.reminderMinute,
-            onTimeSelected = { hour, minute ->
-                notificationViewModel.setReminderTime(hour, minute)
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                showTimePickerDialog = false
-            },
-            onDismiss = { showTimePickerDialog = false }
-        )
-    }
-
-    if (showNameSheet && userData.userId.isNotEmpty()) {
-        EditNameSheet(
-            currentName = userData.name.orEmpty(),
-            onSave = { name ->
-                onUpdateName(name)
-                showNameSheet = false
-            },
-            onDismiss = { showNameSheet = false }
-        )
-    }
-
-    if (showAvatarSheet && userData.userId.isNotEmpty()) {
-        AvatarPickerSheet(
-            selectedAvatarId = userData.avatarId ?: 0,
-            onAvatarSelected = onUpdateAvatar,
-            onDismiss = { showAvatarSheet = false }
-        )
-    }
-
-    if (showExitGuestDialog) {
-        ExitGuestDialog(
-            onConfirm = {
-                showExitGuestDialog = false
-                onExitGuest()
-            },
-            onExportAndExit = {
-                showExitGuestDialog = false
-                if (!backupState.busy) {
-                    exitAfterExport = true
-                    launchExport()
-                }
-            },
-            onDismiss = { showExitGuestDialog = false }
-        )
-    }
-
-    // After "Export and exit" a successful save leads straight out, so no "Backup saved" first
-    backupState.result?.takeUnless { exitAfterExport && it == GuestBackupViewModel.Result.Exported }?.let { result ->
-        val dismiss = { guestBackupViewModel.dismissResult() }
-        when (result) {
-            GuestBackupViewModel.Result.Exported -> BackupResultDialog(
-                success = true,
-                title = stringResource(R.string.guest_export_done_title),
-                message = stringResource(R.string.guest_export_done_message),
-                onDismiss = dismiss
+        if (showTimeSheet) {
+            ReminderTimeSheet(
+                initialHour = notificationConfig.reminderHour,
+                initialMinute = notificationConfig.reminderMinute,
+                onTimeSelected = { hour, minute ->
+                    notificationViewModel.setReminderTime(hour, minute)
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    showTimeSheet = false
+                },
+                onDismiss = { showTimeSheet = false }
             )
-            GuestBackupViewModel.Result.ExportFailed -> BackupResultDialog(
-                success = false,
-                title = stringResource(R.string.guest_export_failed_title),
-                message = stringResource(R.string.guest_export_failed_message),
-                onDismiss = dismiss
+        }
+
+        if (showProfileSheet && userData.userId.isNotEmpty()) {
+            ProfileSheet(
+                name = userData.name.orEmpty(),
+                avatarId = userData.avatarId,
+                onSave = { name, avatarId ->
+                    onUpdateProfile(name, avatarId)
+                    showProfileSheet = false
+                },
+                onDismiss = { showProfileSheet = false }
             )
-            is GuestBackupViewModel.Result.Imported -> BackupResultDialog(
-                success = true,
-                title = stringResource(R.string.guest_import_done_title),
-                message = stringResource(R.string.guest_import_done_message, result.books, result.highlights),
-                onDismiss = dismiss
+        }
+
+        if (showExitGuestSheet) {
+            ExitGuestSheet(
+                onConfirm = {
+                    showExitGuestSheet = false
+                    onExitGuest()
+                },
+                onExportAndExit = {
+                    showExitGuestSheet = false
+                    if (!backupState.busy) {
+                        exitAfterExport = true
+                        launchExport()
+                    }
+                },
+                onDismiss = { showExitGuestSheet = false }
             )
-            GuestBackupViewModel.Result.ImportFailed -> BackupResultDialog(
-                success = false,
-                title = stringResource(R.string.guest_import_failed_title),
-                message = stringResource(R.string.guest_import_failed_message),
-                onDismiss = dismiss
+        }
+
+        // After "Export and exit" a successful save leads straight out, so no "Backup saved" first
+        backupState.result?.takeUnless { exitAfterExport && it == GuestBackupViewModel.Result.Exported }?.let { result ->
+            val dismiss = { guestBackupViewModel.dismissResult() }
+            when (result) {
+                GuestBackupViewModel.Result.Exported -> BackupResultSheet(
+                    title = stringResource(R.string.guest_export_done_title),
+                    message = stringResource(R.string.guest_export_done_message),
+                    onDismiss = dismiss
+                )
+                GuestBackupViewModel.Result.ExportFailed -> BackupResultSheet(
+                    title = stringResource(R.string.guest_export_failed_title),
+                    message = stringResource(R.string.guest_export_failed_message),
+                    onDismiss = dismiss
+                )
+                is GuestBackupViewModel.Result.Imported -> BackupResultSheet(
+                    title = stringResource(R.string.guest_import_done_title),
+                    message = stringResource(R.string.guest_import_done_message, result.books, result.highlights),
+                    onDismiss = dismiss
+                )
+                GuestBackupViewModel.Result.ImportFailed -> BackupResultSheet(
+                    title = stringResource(R.string.guest_import_failed_title),
+                    message = stringResource(R.string.guest_import_failed_message),
+                    onDismiss = dismiss
+                )
+            }
+        }
+
+        if (showMoreApps) {
+            MoreFromUsSheet(
+                onDismiss = { showMoreApps = false },
+                onSeeAll = onMoreApps
+            )
+        }
+
+        if (showNotificationSheet) {
+            NotificationPermissionSheet(
+                onDismiss = {
+                    showNotificationSheet = false
+                    enableWhenAllowed = false
+                },
+                onOpenSettings = { showNotificationSheet = false }
+            )
+        }
+
+        if (showPermissionDialog) {
+            AlarmPermissionSheet(
+                onConfirm = {
+                    notificationViewModel.dismissPermissionDialog()
+                    openExactAlarmSettings(context)
+                },
+                onDismiss = { notificationViewModel.cancelPermissionRequest() }
             )
         }
     }
+}
 
-    if (showMoreApps) {
-        MoreFromUsSheet(
-            onDismiss = { showMoreApps = false },
-            onSeeAll = onMoreApps
-        )
-    }
-
-    if (showNotificationDialog) {
-        NotificationPermissionDialog(
-            onDismiss = {
-                showNotificationDialog = false
-                enableWhenAllowed = false
-            },
-            onOpenSettings = { showNotificationDialog = false }
-        )
-    }
-
-    if (showPermissionDialog) {
-        AlarmPermissionDialog(
-            context = context,
-            onDismiss = { notificationViewModel.cancelPermissionRequest() },
-            onConfirm = { notificationViewModel.dismissPermissionDialog() }
-        )
-    }
+/** The system's "Alarms & reminders" page for Quill, or its general one before there was one. */
+private fun openExactAlarmSettings(context: Context) {
+    val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM
+    else Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+    runCatching { context.startActivity(Intent(action, "package:${context.packageName}".toUri())) }
 }

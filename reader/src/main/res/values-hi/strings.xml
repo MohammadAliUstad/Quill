@@ -74,8 +74,8 @@
     <string name="reader_back">वापस</string>
     <string name="reader_toc">विषय-सूची</string>
     <string name="reader_settings">सेटिंग</string>
-    <string name="reader_display_settings">डिस्प्ले सेटिंग</string>
-    <string name="reader_display_settings_subtitle">टेक्स्ट का आकार, लेआउट और रूप अपनी पसंद से बदलें</string>
+    <string name="reader_page_settings">पेज</string>
+    <string name="reader_text_settings">टेक्स्ट</string>
     <string name="reader_reading_mode">पढ़ने का मोड</string>
     <string name="reader_paged">पेज</string>
     <string name="reader_realistic">असली जैसा</string>
@@ -94,7 +94,7 @@
     <string name="reader_volume_navigation">वॉल्यूम बटन से नेविगेशन</string>
     <string name="reader_volume_navigation_subtitle">वॉल्यूम बटन से पन्ने पलटें</string>
     <string name="reader_reset_defaults">डिफ़ॉल्ट पर रीसेट करें</string>
-    <string name="reader_reset_defaults_body">क्या आप सच में पढ़ने की सभी सेटिंग को उनकी मूल स्थिति पर लौटाना चाहते हैं?</string>
+    <string name="reader_reset_defaults_body">क्या इस शीट की सेटिंग को डिफ़ॉल्ट पर लौटाना है?</string>
     <string name="reader_reset">रीसेट करें</string>
     <string name="reader_cancel">रद्द करें</string>
     <string name="reader_theme_light">लाइट</string>

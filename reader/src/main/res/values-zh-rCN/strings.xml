@@ -74,8 +74,8 @@
     <string name="reader_back">返回</string>
     <string name="reader_toc">目录</string>
     <string name="reader_settings">设置</string>
-    <string name="reader_display_settings">显示设置</string>
-    <string name="reader_display_settings_subtitle">自定义文字大小、版式和外观</string>
+    <string name="reader_page_settings">页面</string>
+    <string name="reader_text_settings">文字</string>
     <string name="reader_reading_mode">阅读模式</string>
     <string name="reader_paged">翻页</string>
     <string name="reader_realistic">仿真</string>
@@ -94,7 +94,7 @@
     <string name="reader_volume_navigation">音量键翻页</string>
     <string name="reader_volume_navigation_subtitle">使用实体音量键翻页</string>
     <string name="reader_reset_defaults">恢复默认设置</string>
-    <string name="reader_reset_defaults_body">确定要将所有阅读设置恢复为初始配置吗？</string>
+    <string name="reader_reset_defaults_body">要将此面板中的设置恢复为默认值吗？</string>
     <string name="reader_reset">恢复</string>
     <string name="reader_cancel">取消</string>
     <string name="reader_theme_light">浅色</string>

@@ -7,13 +7,11 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.widthIn
 import com.yugentech.theme.layout.ReadableContentWidth
 import com.yugentech.theme.layout.systemSidePadding
-import com.yugentech.theme.SheetTheme
 import kotlin.math.roundToInt
 import androidx.compose.ui.layout.layout
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -48,6 +46,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +54,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -75,6 +73,9 @@ import com.yugentech.quill.reader.ui.components.aira.components.PeekDragHandle
 import com.yugentech.quill.reader.ui.components.aira.components.PeekResponseArea
 import com.yugentech.quill.reader.ui.components.aira.components.QuotaLimitBar
 import com.yugentech.quill.reader.ui.components.aira.components.resolveChips
+import com.yugentech.theme.glass.LocalGlassSource
+import com.yugentech.theme.glass.glassSource
+import com.yugentech.theme.glass.rememberGlassSource
 import com.yugentech.theme.tokens.dimensions.AppAnimations
 import org.readium.r2.shared.publication.Locator
 
@@ -120,9 +121,6 @@ fun AiraPeekBar(
     var lastRevealedResponse by remember { mutableStateOf<String?>(null) }
 
     val focusManager = LocalFocusManager.current
-    val focusRequester = remember { FocusRequester() }
-
-    var isFocused by remember { mutableStateOf(false) }
 
     val activeChips = remember(shownSelectedText, shownChapterIndex, shownSelectedTextLocator) {
         resolveChips(shownSelectedText, shownChapterIndex, shownSelectedTextLocator)
@@ -217,21 +215,6 @@ fun AiraPeekBar(
             .coerceAtLeast(minOf(draggedPx, minSheetHeightPx))
             .coerceAtMost(maxSheetHeightPx)
 
-    val canSend = inputText.isNotBlank() && !shownUiState.isLoading
-
-    val buttonContainerColor by animateColorAsState(
-        targetValue = if (canSend) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.secondaryContainer,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "buttonContainerColor"
-    )
-    val buttonContentColor by animateColorAsState(
-        targetValue = if (canSend) MaterialTheme.colorScheme.onPrimary
-        else MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.6f),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "buttonContentColor"
-    )
-
     fun send(text: String) {
         if (text.isBlank()) return
         if (!shownUiState.canSendQuery) {
@@ -248,336 +231,327 @@ fun AiraPeekBar(
         onClearSelection()
     }
 
-    // Black under AMOLED, like the reader's other sheets
-    SheetTheme {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.BottomCenter
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        AnimatedVisibility(
+            visibleState = visibleState,
+            enter = slideInVertically(
+                initialOffsetY = { it },
+                animationSpec = tween(380, easing = FastOutSlowInEasing)
+            ),
+            exit = slideOutVertically(
+                targetOffsetY = { it },
+                animationSpec = tween(300, easing = FastOutSlowInEasing)
+            )
         ) {
-            AnimatedVisibility(
-                visibleState = visibleState,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = tween(380, easing = FastOutSlowInEasing)
-                ),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = tween(300, easing = FastOutSlowInEasing)
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = systemSidePadding())
+                    .padding(horizontal = CARD_MARGIN)
+                    .padding(bottom = liftDp + CARD_MARGIN),
+                verticalArrangement = Arrangement.Bottom,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
+                val sheetColor = MaterialTheme.colorScheme.surfaceContainerLow
+                // The input field is glass over the reply. Never over the page behind the sheet:
+                // that's a web view, which glass can't look through at
+                val glass = rememberGlassSource(sheetColor)
+
+                // A single content kind discriminator, distinct from PeekResponseArea's own
+                // (private) state enum -- used here only to know when to snap the response
+                // scroll back to the top, since switching from a long response to a totally
+                // different one (or back to chips) should never carry over a stale scroll
+                // offset from whatever was previously showing.
+                val contentKind = when {
+                    shownUiState.isLoading -> 0
+                    enforceLimitUi -> 1
+                    shownUiState.error != null -> 2
+                    shownUiState.response != null -> 3
+                    else -> 4
+                }
+
+                val sheetHeightModifier = manualHeightPx?.let { px ->
+                    Modifier.height(with(density) { shownHeightPx(px).toDp() })
+                } ?: Modifier.heightIn(max = maxSheetHeight)
+
+                Box(contentAlignment = Alignment.TopCenter) { Surface(
+                    color = sheetColor,
+                    shape = RoundedCornerShape(36.dp),
+                    tonalElevation = 0.dp,
                     modifier = Modifier
+                        // As wide as the reader's other sheets grow, in the middle
+                        .padding(top = portraitSize / 2)
+                        .widthIn(max = ReadableContentWidth)
                         .fillMaxWidth()
-                        .padding(horizontal = systemSidePadding())
-                        .padding(horizontal = CARD_MARGIN)
-                        .padding(bottom = liftDp + CARD_MARGIN),
-                    verticalArrangement = Arrangement.Bottom,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .then(sheetHeightModifier)
+                        .onSizeChanged { measuredHeightPx = it.height.toFloat() }
                 ) {
-                    val sheetColor = MaterialTheme.colorScheme.surfaceContainerLow
-
-                    // A single content kind discriminator, distinct from PeekResponseArea's own
-                    // (private) state enum -- used here only to know when to snap the response
-                    // scroll back to the top, since switching from a long response to a totally
-                    // different one (or back to chips) should never carry over a stale scroll
-                    // offset from whatever was previously showing.
-                    val contentKind = when {
-                        shownUiState.isLoading -> 0
-                        enforceLimitUi -> 1
-                        shownUiState.error != null -> 2
-                        shownUiState.response != null -> 3
-                        else -> 4
-                    }
-
-                    val sheetHeightModifier = manualHeightPx?.let { px ->
-                        Modifier.height(with(density) { shownHeightPx(px).toDp() })
-                    } ?: Modifier.heightIn(max = maxSheetHeight)
-
-                    Box(contentAlignment = Alignment.TopCenter) { Surface(
-                        color = sheetColor,
-                        shape = RoundedCornerShape(36.dp),
-                        // No tonal tint: under AMOLED it would lift the black sheet to a grey
-                        tonalElevation = 0.dp,
-                        modifier = Modifier
-                            // As wide as the reader's other sheets grow, in the middle
-                            .padding(top = portraitSize / 2)
-                            .widthIn(max = ReadableContentWidth)
-                            .fillMaxWidth()
-                            .then(sheetHeightModifier)
-                            .onSizeChanged { measuredHeightPx = it.height.toFloat() }
+                    // No nav bar inset here: the input row below takes it itself, so the
+                    // limit bar can run down to the screen's bottom edge, as in the Aira chat.
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        // No nav bar inset here: the input row below takes it itself, so the
-                        // limit bar can run down to the screen's bottom edge, as in the Aira chat.
-                        Column(
-                            modifier = Modifier.fillMaxWidth()
+                        // The input stays a plain, non-animated Column sibling, pinned to the
+                        // sheet's bottom edge -- animateContentSize() measures its child once at
+                        // the final target size and reveals it by growing the visible window
+                        // from the top-left corner, it does not re-run layout at each frame. A
+                        // bottom-anchored element *inside* that animated node (as this was, in an
+                        // earlier version) would sit outside the still-growing window and only
+                        // pop into view once the animation nearly finished. The header doesn't
+                        // have that problem -- it's anchored to the *top* of the animated Box
+                        // below, the same edge the size animation grows from, so it stays pinned
+                        // in place throughout and can safely be an overlay on top of the
+                        // response content (letting that content visually scroll behind it,
+                        // fading out first) without ever moving.
+                        // The reply runs on under the input row, so it shows around the pill
+                        // instead of stopping at a solid band: this Box draws [inputRowHeight]
+                        // further down than the space it takes, and its content has that much
+                        // more room at the end. Measured from outside, its height is what it
+                        // was, so the sheet's size, the drag limits and the input's place don't
+                        // change, and a reply scrolled to its end still stops just above the pill.
+                        val inputRowHeight = with(density) { inputRowHeightPx.toDp() }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .layout { measurable, constraints ->
+                                    val extra = inputRowHeightPx.roundToInt()
+                                    val placeable = measurable.measure(
+                                        constraints.copy(
+                                            minHeight = constraints.minHeight + extra,
+                                            maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight + extra
+                                            else constraints.maxHeight
+                                        )
+                                    )
+                                    layout(placeable.width, (placeable.height - extra).coerceAtLeast(0)) {
+                                        placeable.place(0, 0)
+                                    }
+                                }
+                                // Once manually resized, this must actually fill the space the
+                                // user dragged open -- fill = false would leave it wrapped to
+                                // content size, making a drag-to-expand on short content a no-op.
+                                .weight(1f, fill = manualHeightPx != null)
+                                // Off while the keyboard moves: a sheet at its full height is
+                                // held there by maxSheetHeight, which follows the keyboard. As
+                                // the keyboard closed, the sheet's bottom dropped with it at
+                                // once while this eased the height up behind it, so the top
+                                // dipped and came back. Without it the height tracks the
+                                // keyboard frame by frame. A spring rather than a tween: a
+                                // reply growing line by line retargets this every frame, and a
+                                // tween restarts its easing from zero speed on each retarget (a
+                                // visible stutter) while a spring keeps its velocity.
+                                // Kept on while a new question is loading, though: sending a
+                                // typed question closes the keyboard in the same moment the
+                                // reply gives way to the thinking dots, and with this off the
+                                // response area snapped shut. Shrinking to the dots can't dip
+                                // the way a tall reply could, so it eases down instead.
+                                .then(
+                                    if (isImeMoving && !shownUiState.isLoading) Modifier
+                                    else Modifier.animateContentSize(
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMedium
+                                        )
+                                    )
+                                )
                         ) {
-                            // The input stays a plain, non-animated Column sibling, pinned to the
-                            // sheet's bottom edge -- animateContentSize() measures its child once at
-                            // the final target size and reveals it by growing the visible window
-                            // from the top-left corner, it does not re-run layout at each frame. A
-                            // bottom-anchored element *inside* that animated node (as this was, in an
-                            // earlier version) would sit outside the still-growing window and only
-                            // pop into view once the animation nearly finished. The header doesn't
-                            // have that problem -- it's anchored to the *top* of the animated Box
-                            // below, the same edge the size animation grows from, so it stays pinned
-                            // in place throughout and can safely be an overlay on top of the
-                            // response content (letting that content visually scroll behind it,
-                            // fading out first) without ever moving.
-                            // The reply runs on under the input row, so it shows around the pill
-                            // instead of stopping at a solid band: this Box draws [inputRowHeight]
-                            // further down than the space it takes, and its content has that much
-                            // more room at the end. Measured from outside, its height is what it
-                            // was, so the sheet's size, the drag limits and the input's place don't
-                            // change, and a reply scrolled to its end still stops just above the pill.
-                            val inputRowHeight = with(density) { inputRowHeightPx.toDp() }
+                            LaunchedEffect(contentKind) {
+                                responseScrollState.scrollTo(0)
+                            }
+
+                            val headerHeightDp = with(density) { headerHeightPx.toDp() }
+
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .layout { measurable, constraints ->
-                                        val extra = inputRowHeightPx.roundToInt()
-                                        val placeable = measurable.measure(
-                                            constraints.copy(
-                                                minHeight = constraints.minHeight + extra,
-                                                maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight + extra
-                                                else constraints.maxHeight
-                                            )
-                                        )
-                                        layout(placeable.width, (placeable.height - extra).coerceAtLeast(0)) {
-                                            placeable.place(0, 0)
+                                    // Before the fades over it, so the glass shows the reply
+                                    // itself passing beneath
+                                    .glassSource(glass)
+                                    .verticalScroll(responseScrollState)
+                                    // Room to scroll the reply's end clear of the input row. Outside
+                                    // onSizeChanged, so the content height it reports stays the
+                                    // reply's own, as the drag limit expects.
+                                    .padding(bottom = inputRowHeight)
+                                    // Placed after verticalScroll (and after this top padding, in
+                                    // scroll-content space) so the reported size is the full,
+                                    // unclipped content height -- including the header-sized gap
+                                    // below -- not just the currently visible viewport.
+                                    .onSizeChanged { responseContentHeightPx = it.height.toFloat() }
+                                    .padding(top = headerHeightDp)
+                            ) {
+                                PeekResponseArea(
+                                    airaUiState = shownUiState,
+                                    showLimitReached = enforceLimitUi,
+                                    selectedText = shownSelectedText,
+                                    activeChips = activeChips,
+                                    startRevealed = shownUiState.response != null &&
+                                        shownUiState.response == lastRevealedResponse,
+                                    onResponseRevealed = { lastRevealedResponse = it },
+                                    onChipClick = { intent ->
+                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                        if (!shownUiState.canSendQuery) {
+                                            enforceLimitUi = true
+                                        } else {
+                                            onQuickAction(intent)
+                                            inputText = ""
+                                            focusManager.clearFocus()
+                                            onClearSelection()
                                         }
                                     }
-                                    // Once manually resized, this must actually fill the space the
-                                    // user dragged open -- fill = false would leave it wrapped to
-                                    // content size, making a drag-to-expand on short content a no-op.
-                                    .weight(1f, fill = manualHeightPx != null)
-                                    // Off while the keyboard moves: a sheet at its full height is
-                                    // held there by maxSheetHeight, which follows the keyboard. As
-                                    // the keyboard closed, the sheet's bottom dropped with it at
-                                    // once while this eased the height up behind it, so the top
-                                    // dipped and came back. Without it the height tracks the
-                                    // keyboard frame by frame. A spring rather than a tween: a
-                                    // reply growing line by line retargets this every frame, and a
-                                    // tween restarts its easing from zero speed on each retarget (a
-                                    // visible stutter) while a spring keeps its velocity.
-                                    // Kept on while a new question is loading, though: sending a
-                                    // typed question closes the keyboard in the same moment the
-                                    // reply gives way to the thinking dots, and with this off the
-                                    // response area snapped shut. Shrinking to the dots can't dip
-                                    // the way a tall reply could, so it eases down instead.
-                                    .then(
-                                        if (isImeMoving && !shownUiState.isLoading) Modifier
-                                        else Modifier.animateContentSize(
-                                            animationSpec = spring(
-                                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                                stiffness = Spring.StiffnessMedium
-                                            )
-                                        )
-                                    )
-                            ) {
-                                LaunchedEffect(contentKind) {
-                                    responseScrollState.scrollTo(0)
-                                }
-
-                                val headerHeightDp = with(density) { headerHeightPx.toDp() }
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .verticalScroll(responseScrollState)
-                                        // Room to scroll the reply's end clear of the input row. Outside
-                                        // onSizeChanged, so the content height it reports stays the
-                                        // reply's own, as the drag limit expects.
-                                        .padding(bottom = inputRowHeight)
-                                        // Placed after verticalScroll (and after this top padding, in
-                                        // scroll-content space) so the reported size is the full,
-                                        // unclipped content height -- including the header-sized gap
-                                        // below -- not just the currently visible viewport.
-                                        .onSizeChanged { responseContentHeightPx = it.height.toFloat() }
-                                        .padding(top = headerHeightDp)
-                                ) {
-                                    PeekResponseArea(
-                                        airaUiState = shownUiState,
-                                        showLimitReached = enforceLimitUi,
-                                        selectedText = shownSelectedText,
-                                        activeChips = activeChips,
-                                        startRevealed = shownUiState.response != null &&
-                                            shownUiState.response == lastRevealedResponse,
-                                        onResponseRevealed = { lastRevealedResponse = it },
-                                        onChipClick = { intent ->
-                                            haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                            if (!shownUiState.canSendQuery) {
-                                                enforceLimitUi = true
-                                            } else {
-                                                onQuickAction(intent)
-                                                inputText = ""
-                                                focusManager.clearFocus()
-                                                onClearSelection()
-                                            }
-                                        }
-                                    )
-                                }
-
-                                // A single continuous fade across the header's height plus the
-                                // extra band below it -- not a flat solid block followed by a fade,
-                                // which reads as a plain opaque header with a fade tacked on rather
-                                // than content genuinely flowing/blending behind it. The extra
-                                // in-between stops ease the curve so it stays stronger/more opaque
-                                // through the upper portion (where the header's own icons/text sit)
-                                // and only really opens up toward the bottom, without ever going
-                                // flat -- still one continuous blend, just not linear.
-                                if (responseScrollState.canScrollBackward) {
-                                    val fadeHeight = headerHeightDp + EDGE_FADE_HEIGHT
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopCenter)
-                                            .fillMaxWidth()
-                                            .height(fadeHeight)
-                                            .background(
-                                                Brush.verticalGradient(
-                                                    0f to sheetColor,
-                                                    0.35f to sheetColor.copy(alpha = 0.9f),
-                                                    0.65f to sheetColor.copy(alpha = 0.55f),
-                                                    1f to Color.Transparent
-                                                )
-                                            )
-                                    )
-                                }
-
-                                // Behind the input row, as behind the Aira chat's input bar (the same
-                                // stops): the reply fades out from just above the pill to the sheet's
-                                // own colour at its bottom. Always there, like the chat's, so it shows
-                                // the moment a reply runs under the pill; over the empty sheet it's
-                                // the sheet's colour on itself, so it can't be seen.
-                                // The input row's height now includes the nav bar inset under the
-                                // pill; the fade finishes above it and that strip stays solid, so
-                                // nothing shows behind the gesture bar.
-                                val fadeHeight = EDGE_FADE_HEIGHT + inputRowHeight
-                                val solidFraction = if (fadeHeight > 0.dp) {
-                                    ((navBottom + INPUT_BOTTOM_GAP) / fadeHeight).coerceIn(0f, 1f)
-                                } else 0f
-                                val fadeEnd = 1f - solidFraction
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .fillMaxWidth()
-                                        .height(fadeHeight)
-                                        .background(
-                                            Brush.verticalGradient(
-                                                0.00f to Color.Transparent,
-                                                0.15f * fadeEnd to sheetColor.copy(alpha = 0.1f),
-                                                0.35f * fadeEnd to sheetColor.copy(alpha = 0.4f),
-                                                0.55f * fadeEnd to sheetColor.copy(alpha = 0.7f),
-                                                0.75f * fadeEnd to sheetColor.copy(alpha = 0.9f),
-                                                fadeEnd to sheetColor,
-                                                1.00f to sheetColor
-                                            )
-                                        )
                                 )
+                            }
 
-                                // The header doubles as the drag handle -- dragging it resizes the
-                                // sheet, same as the old dedicated handle strip did, but without
-                                // reserving its own separate row of vertical space above the title.
-                                // The pill is just an overlaid affordance, not a distinct touch
-                                // target.
+                            // A single continuous fade across the header's height plus the
+                            // extra band below it -- not a flat solid block followed by a fade,
+                            // which reads as a plain opaque header with a fade tacked on rather
+                            // than content genuinely flowing/blending behind it. The extra
+                            // in-between stops ease the curve so it stays stronger/more opaque
+                            // through the upper portion (where the header's own icons/text sit)
+                            // and only really opens up toward the bottom, without ever going
+                            // flat -- still one continuous blend, just not linear.
+                            if (responseScrollState.canScrollBackward) {
+                                val fadeHeight = headerHeightDp + EDGE_FADE_HEIGHT
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
                                         .fillMaxWidth()
-                                        .onSizeChanged { headerHeightPx = it.height.toFloat() }
-                                        .draggable(
-                                            orientation = Orientation.Vertical,
-                                            state = rememberDraggableState { deltaPx ->
-                                                if (hasResponseContent) {
-                                                    // The height on screen now, which with the
-                                                    // keyboard open is the shrunk one
-                                                    val base = manualHeightPx?.let(::shownHeightPx) ?: measuredHeightPx
-                                                    // The header (and its overlaid drag handle) is
-                                                    // itself an overlay on top of the response
-                                                    // content below, so its height is already folded
-                                                    // into responseContentHeightPx via the content's
-                                                    // own top padding -- adding it again here would
-                                                    // double-count it. The sheet's bottom chrome (nav
-                                                    // bar inset, plus the input's 4dp gap) is part of
-                                                    // the input row's measured height, so it counts
-                                                    // through inputRowHeightPx -- leaving it out capped
-                                                    // the drag short of the natural height.
-                                                    val naturalContentHeightPx =
-                                                        responseContentHeightPx + inputRowHeightPx
-                                                    // Never below the minimum, or coerceIn would throw
-                                                    // for a reply shorter than MIN_SHEET_HEIGHT.
-                                                    val maxAllowedPx = naturalContentHeightPx
-                                                        .coerceAtMost(maxSheetHeightPx)
-                                                        .coerceAtLeast(minSheetHeightPx)
-                                                    val shownPx = (base - deltaPx)
-                                                        .coerceIn(minSheetHeightPx, maxAllowedPx)
-                                                    // Kept as the keyboard-closed height it shows as
-                                                    manualHeightPx = shownPx + liftPx
-                                                }
-                                            }
+                                        .height(fadeHeight)
+                                        .background(
+                                            Brush.verticalGradient(
+                                                0f to sheetColor,
+                                                0.35f to sheetColor.copy(alpha = 0.9f),
+                                                0.65f to sheetColor.copy(alpha = 0.55f),
+                                                1f to Color.Transparent
+                                            )
                                         )
-                                ) {
-                                    // Only over a reply: nothing else can be resized
-                                    if (hasResponseContent) {
-                                        PeekDragHandle(
-                                            modifier = Modifier
-                                                .align(Alignment.TopCenter)
-                                                .padding(top = portraitSize / 2 + 7.dp)
-                                        )
-                                    }
-                                    AiraPeekHeader(
-                                        onDismiss = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                            onDismiss()
-                                        }
-                                    )
-                                }
+                                )
                             }
 
-                            AnimatedContent(
-                                modifier = Modifier.onSizeChanged { inputRowHeightPx = it.height.toFloat() },
-                                targetState = enforceLimitUi,
-                                transitionSpec = { fadeThrough() },
-                                label = "InputBarSwap"
-                            ) { isLimitReached ->
-                                if (!isLimitReached) {
-                                    // The pill sits above the nav bar; the limit bar instead
-                                    // takes the inset as its own padding and fills to the edge.
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                                            .padding(bottom = INPUT_BOTTOM_GAP)
-                                    ) {
-                                        InputBar(
-                                            inputText = inputText,
-                                            onInputChange = { inputText = it },
-                                            airaUiState = shownUiState,
-                                            canSend = canSend,
-                                            buttonContainerColor = buttonContainerColor,
-                                            buttonContentColor = buttonContentColor,
-                                            horizontalPadding = horizontalPadding,
-                                            focusRequester = focusRequester,
-                                            onFocusChanged = { isFocused = it },
-                                            onSend = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                send(it)
-                                            },
-                                            onStop = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                                onStop()
-                                            }
+                            // Behind the input row, as behind the Aira chat's input bar (the same
+                            // stops): the reply fades out from just above the pill to the sheet's
+                            // own colour at its bottom. Always there, like the chat's, so it shows
+                            // the moment a reply runs under the pill; over the empty sheet it's
+                            // the sheet's colour on itself, so it can't be seen.
+                            // The input row's height now includes the nav bar inset under the
+                            // pill; the fade finishes above it and that strip stays solid, so
+                            // nothing shows behind the gesture bar.
+                            val fadeHeight = EDGE_FADE_HEIGHT + inputRowHeight
+                            val solidFraction = if (fadeHeight > 0.dp) {
+                                ((navBottom + INPUT_BOTTOM_GAP) / fadeHeight).coerceIn(0f, 1f)
+                            } else 0f
+                            val fadeEnd = 1f - solidFraction
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .height(fadeHeight)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            0.00f to Color.Transparent,
+                                            0.15f * fadeEnd to sheetColor.copy(alpha = 0.1f),
+                                            0.35f * fadeEnd to sheetColor.copy(alpha = 0.4f),
+                                            0.55f * fadeEnd to sheetColor.copy(alpha = 0.7f),
+                                            0.75f * fadeEnd to sheetColor.copy(alpha = 0.9f),
+                                            fadeEnd to sheetColor,
+                                            1.00f to sheetColor
                                         )
-                                    }
-                                } else {
-                                    QuotaLimitBar(
-                                        isPro = shownUiState.isPro
+                                    )
+                            )
+
+                            // The header doubles as the drag handle -- dragging it resizes the
+                            // sheet, same as the old dedicated handle strip did, but without
+                            // reserving its own separate row of vertical space above the title.
+                            // The pill is just an overlaid affordance, not a distinct touch
+                            // target.
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .fillMaxWidth()
+                                    .onSizeChanged { headerHeightPx = it.height.toFloat() }
+                                    .draggable(
+                                        orientation = Orientation.Vertical,
+                                        state = rememberDraggableState { deltaPx ->
+                                            if (hasResponseContent) {
+                                                // The height on screen now, which with the
+                                                // keyboard open is the shrunk one
+                                                val base = manualHeightPx?.let(::shownHeightPx) ?: measuredHeightPx
+                                                // The header (and its overlaid drag handle) is
+                                                // itself an overlay on top of the response
+                                                // content below, so its height is already folded
+                                                // into responseContentHeightPx via the content's
+                                                // own top padding -- adding it again here would
+                                                // double-count it. The sheet's bottom chrome (nav
+                                                // bar inset, plus the input's 4dp gap) is part of
+                                                // the input row's measured height, so it counts
+                                                // through inputRowHeightPx -- leaving it out capped
+                                                // the drag short of the natural height.
+                                                val naturalContentHeightPx =
+                                                    responseContentHeightPx + inputRowHeightPx
+                                                // Never below the minimum, or coerceIn would throw
+                                                // for a reply shorter than MIN_SHEET_HEIGHT.
+                                                val maxAllowedPx = naturalContentHeightPx
+                                                    .coerceAtMost(maxSheetHeightPx)
+                                                    .coerceAtLeast(minSheetHeightPx)
+                                                val shownPx = (base - deltaPx)
+                                                    .coerceIn(minSheetHeightPx, maxAllowedPx)
+                                                // Kept as the keyboard-closed height it shows as
+                                                manualHeightPx = shownPx + liftPx
+                                            }
+                                        }
+                                    )
+                            ) {
+                                // Only over a reply: nothing else can be resized
+                                if (hasResponseContent) {
+                                    PeekDragHandle(
+                                        modifier = Modifier
+                                            .align(Alignment.TopCenter)
+                                            .padding(top = portraitSize / 2 + 7.dp)
                                     )
                                 }
+                                AiraPeekHeader(
+                                    onDismiss = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                        onDismiss()
+                                    }
+                                )
+                            }
+                        }
+
+                        AnimatedContent(
+                            modifier = Modifier.onSizeChanged { inputRowHeightPx = it.height.toFloat() },
+                            targetState = enforceLimitUi,
+                            transitionSpec = { fadeThrough() },
+                            label = "InputBarSwap"
+                        ) { isLimitReached ->
+                            if (!isLimitReached) {
+                                // The pill sits above the nav bar; the limit bar instead
+                                // takes the inset as its own padding and fills to the edge.
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                                        .padding(bottom = INPUT_BOTTOM_GAP)
+                                ) {
+                                    CompositionLocalProvider(LocalGlassSource provides glass) { InputBar(
+                                        inputText = inputText,
+                                        onInputChange = { inputText = it },
+                                        airaUiState = shownUiState,
+                                        horizontalPadding = horizontalPadding,
+                                        onSend = { send(it) },
+                                        onStop = onStop
+                                    ) }
+                                }
+                            } else {
+                                QuotaLimitBar(
+                                    isPro = shownUiState.isPro
+                                )
                             }
                         }
                     }
-                        AiraPeekAvatar(size = portraitSize)
-                    }
+                }
+                    AiraPeekAvatar(size = portraitSize)
                 }
             }
         }

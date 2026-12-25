@@ -1,7 +1,5 @@
 package com.yugentech.quill.reader.ui.components.settingsSheet.components
 
-import com.yugentech.quill.reader.ui.common.rememberBookFont
-import com.yugentech.quill.reader.ui.common.LITERATA_ASSET
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectable
@@ -77,7 +75,6 @@ fun ThemeOption(
             Text(
                 text = "Aa",
                 style = MaterialTheme.typography.headlineSmall,
-                fontFamily = rememberBookFont(LITERATA_ASSET),
                 color = textColor
             )
         }

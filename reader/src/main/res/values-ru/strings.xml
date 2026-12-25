@@ -79,8 +79,8 @@
     <string name="reader_back">Назад</string>
     <string name="reader_toc">Оглавление</string>
     <string name="reader_settings">Настройки</string>
-    <string name="reader_display_settings">Настройки отображения</string>
-    <string name="reader_display_settings_subtitle">Размер текста, макет и внешний вид</string>
+    <string name="reader_page_settings">Страница</string>
+    <string name="reader_text_settings">Текст</string>
     <string name="reader_reading_mode">Режим чтения</string>
     <string name="reader_paged">Постранично</string>
     <string name="reader_realistic">Как в книге</string>
@@ -99,7 +99,7 @@
     <string name="reader_volume_navigation">Листание кнопками громкости</string>
     <string name="reader_volume_navigation_subtitle">Перелистывайте страницы кнопками громкости</string>
     <string name="reader_reset_defaults">Сбросить настройки</string>
-    <string name="reader_reset_defaults_body">Вернуть все настройки чтения к исходным значениям?</string>
+    <string name="reader_reset_defaults_body">Вернуть настройки на этой панели к значениям по умолчанию?</string>
     <string name="reader_reset">Сбросить</string>
     <string name="reader_cancel">Отмена</string>
     <string name="reader_theme_light">Светлая</string>

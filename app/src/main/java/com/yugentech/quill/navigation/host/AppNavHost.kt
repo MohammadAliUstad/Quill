@@ -37,6 +37,8 @@ import com.yugentech.quill.navigation.navgraph.mainGraph
 import com.yugentech.quill.navigation.navgraph.settingsGraph
 import com.yugentech.quill.navigation.navgraph.sourceGraph
 import com.yugentech.quill.navigation.screen.AppScreen
+import com.yugentech.quill.ui.access.onboarding.components.OnboardingBackground
+import com.yugentech.quill.ui.access.onboarding.components.OnboardingRoutes
 import com.yugentech.quill.ui.access.onboarding.parent.OnboardingScreen
 import com.yugentech.quill.ui.access.common.components.AuraBackgroundState
 import com.yugentech.quill.ui.access.common.components.AuraRoutes
@@ -143,7 +145,7 @@ fun AppNavHost(
         }
     }
 
-    // Onboarding, sign-in and sign-up all sit on the one aura drawn here, as in Amatyaa, so
+    // Sign-in and sign-up both sit on the one aura drawn here, as in Amatyaa, so
     // moving between them changes only their content: the background never jumps or shows an
     // edge, and stays still while they slide over it. It fades with the switch into the app.
     val currentEntry by navController.currentBackStackEntryAsState()
@@ -160,6 +162,14 @@ fun AppNavHost(
         AuraTheme {
             QuillAuraBackground(modifier = Modifier.fillMaxSize())
         }
+    }
+    // The onboarding's own glow, over the aura: leaving for sign-in, it fades to reveal it
+    AnimatedVisibility(
+        visible = currentEntry?.destination?.route in OnboardingRoutes,
+        enter = fadeIn(animationSpec = tween(300)),
+        exit = fadeOut(animationSpec = tween(300))
+    ) {
+        OnboardingBackground()
     }
 
     CompositionLocalProvider(LocalAuraBackground provides auraBackground) {
@@ -208,7 +218,7 @@ fun AppNavHost(
         )
         bookFeatureGraph(navController, context)
         accountGraph(navController, authViewModel, subscriptionViewModel)
-        settingsGraph(navController, themeViewModel)
+        settingsGraph(navController)
         aboutGraph(navController)
     }
     }

@@ -74,8 +74,8 @@
     <string name="reader_back">Atrás</string>
     <string name="reader_toc">Índice</string>
     <string name="reader_settings">Ajustes</string>
-    <string name="reader_display_settings">Ajustes de visualización</string>
-    <string name="reader_display_settings_subtitle">Personaliza el tamaño del texto, el diseño y el aspecto</string>
+    <string name="reader_page_settings">Página</string>
+    <string name="reader_text_settings">Texto</string>
     <string name="reader_reading_mode">Modo de lectura</string>
     <string name="reader_paged">Por páginas</string>
     <string name="reader_realistic">Realista</string>
@@ -94,7 +94,7 @@
     <string name="reader_volume_navigation">Navegar con los botones de volumen</string>
     <string name="reader_volume_navigation_subtitle">Pasa de página con los botones físicos de volumen</string>
     <string name="reader_reset_defaults">Restablecer valores predeterminados</string>
-    <string name="reader_reset_defaults_body">¿Seguro que quieres devolver todos los ajustes de lectura a su configuración original?</string>
+    <string name="reader_reset_defaults_body">¿Restablecer los ajustes de este panel a sus valores predeterminados?</string>
     <string name="reader_reset">Restablecer</string>
     <string name="reader_cancel">Cancelar</string>
     <string name="reader_theme_light">Claro</string>

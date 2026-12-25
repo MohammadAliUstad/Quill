@@ -57,14 +57,13 @@ Bring your own EPUBs or pick from free classics on **Standard Ebooks**, set the 
 
 - **Settings and a Floating Dock:** the tabs now float in a dock at the bottom of the screen, with a + button beside it for adding your own books. More is now called Settings.
 - **A Simpler Discover:** See all on every shelf, a Subjects button to browse by subject, and a notice when Standard Ebooks is down for maintenance. Project Gutenberg and the Sources tab have been removed: downloaded Gutenberg books stay in your library as your own books, and ones that weren't downloaded are removed along with their highlights, reading history, Aira chats and images.
-- **A More Careful Aira:** Aira keeps even more strictly to what you've read, so she won't give away what's ahead, even in books she already knows. She stays focused on reading, and a soft glow circles the question bar while she answers.
+- **A More Careful Aira:** Aira keeps even more strictly to what you've read, so she won't give away what's ahead, even in books she already knows. She stays focused on reading.
 - **A New Insights Screen:** your week at a glance, a reading heatmap, insights drawn from your own habits, your reading rhythm, personal bests, most-read books and authors, highlights, and how you read with Aira.
 - **Clearer Plans:** both plans have the same Aira; Pro raises the daily allowance from 5 to 50 queries. Restoring a purchase now tells you how it went, and guests get a new Meet Aira page.
 - **Read Without an Account:** tap Guest on the sign-in screen to start reading right away. A guest's library stays on the phone and never goes to the cloud. Aira and Pro need an account.
 - **Back Up and Bring It Along:** export your books, progress, highlights and reading history to a file from Settings › Backup, and import it on any phone. Signed-in imports sync to your account, and importing never doubles anything up.
 - **Quill in Your Language:** English, Spanish, Portuguese, French, German, Hindi, Russian, Japanese, Korean and Chinese, switchable under Settings › Appearance › Language.
 - **A Fresh Welcome:** a new first-run tour and redesigned sign-in and sign-up screens. Replay the tour anytime from Settings.
-- **A Redesigned Appearance Screen:** colour themes as cards with a palette disc for each, phone previews for light and dark, and a starry AMOLED card.
 - **Reader Polish:** ambient sounds fade in and out gently, the toolbar for selected text appears more reliably, scroll mode changes chapter only on a deliberate sideways swipe, and font weight moves in finer steps.
 - **Calmer Loading:** covers and catalogues pulse softly while they load.
 
@@ -131,7 +130,7 @@ Select text while reading and the Aira peek bar offers quick actions based on wh
 
 ### Personalization & Account
 
-- Multiple **color themes** (including Lagoon), light and dark modes, **AMOLED black**, and dynamic color.
+- **Light and dark modes**, or following the phone, with **AMOLED black** for the dark one.
 - **Ten languages:** English, Spanish, Portuguese, French, German, Hindi, Russian, Japanese, Korean and Chinese, switchable in-app under Settings › Appearance › Language.
 - **Cloud sync** of your library and categories across devices via Firebase.
 - **Guest mode:** read without an account; the library stays on the device. Aira and Pro need an account.
@@ -254,7 +253,7 @@ Quill/
 │               book / general / quick chat services, voice output
 ├── database/   Room database, DAOs, entities, FTS4 index, migrations
 ├── domain/     Shared models and repository interfaces
-├── theme/      Design system: color schemes, typography, design tokens, haptics
+├── theme/      Design system: colors, typography, design tokens, haptics
 └── functions/  Firebase Cloud Functions (TypeScript): bookChat, generalChat, quickChat,
                 detectIntent, visualizeScene, speakText
 ```

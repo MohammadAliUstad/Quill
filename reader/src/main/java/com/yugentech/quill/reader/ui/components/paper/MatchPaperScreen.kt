@@ -26,7 +26,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yugentech.quill.reader.R
@@ -63,14 +62,12 @@ internal fun MatchPaperScreen(
             Text(
                 text = stringResource(R.string.reader_paper_match),
                 style = MaterialTheme.typography.titleLarge,
-                fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.SemiBold,
                 color = ink
             )
             Text(
                 text = stringResource(R.string.reader_paper_match_body),
                 style = MaterialTheme.typography.bodyLarge,
-                fontFamily = FontFamily.Serif,
                 color = ink,
                 modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
             )
@@ -110,7 +107,7 @@ private fun InkSlider(
     ink: Color,
     onChange: (Float) -> Unit
 ) {
-    Text(text = label, style = MaterialTheme.typography.labelLarge, fontFamily = FontFamily.Serif, color = ink)
+    Text(text = label, style = MaterialTheme.typography.labelLarge, color = ink)
     Slider(
         value = value,
         onValueChange = onChange,

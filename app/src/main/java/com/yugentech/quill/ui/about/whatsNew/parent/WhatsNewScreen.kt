@@ -122,11 +122,6 @@ fun WhatsNewScreen(
             Icons.Default.WavingHand
         ),
         UpdateItem(
-            stringResource(R.string.wn_5_appearance_title),
-            stringResource(R.string.wn_5_appearance_body),
-            Icons.Default.Brush
-        ),
-        UpdateItem(
             stringResource(R.string.wn_5_reader_title),
             stringResource(R.string.wn_5_reader_body),
             Icons.Default.AutoStories

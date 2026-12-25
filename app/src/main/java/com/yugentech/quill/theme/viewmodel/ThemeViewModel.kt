@@ -2,17 +2,13 @@ package com.yugentech.quill.theme.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.yugentech.theme.AppFont
 import com.yugentech.theme.ThemeRepository
-import com.yugentech.theme.models.ColorTheme
 import com.yugentech.theme.models.ThemeConfiguration
-import com.yugentech.theme.models.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -29,30 +25,19 @@ class ThemeViewModel(
             initialValue = true
         )
 
-    private val _themeConfiguration = MutableStateFlow(
-        ThemeConfiguration(
-            themeMode = ThemeMode.LIGHT,
-            colorTheme = ColorTheme.QUILL,
-            useDynamicColors = true,
-            isAmoledMode = false,
-            appFont = AppFont.Google
-        )
-    )
+    // Updated immediately on every change, so the UI re-themes without waiting for DataStore.
+    private val _themeConfiguration = MutableStateFlow(ThemeConfiguration())
 
     val themeConfiguration: StateFlow<ThemeConfiguration> = _themeConfiguration.asStateFlow()
 
-    val currentFont: StateFlow<AppFont> = _themeConfiguration
-        .map { it.appFont }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = AppFont.Google
-        )
+    /** Changes still being saved. What's stored is behind the screen until they are. */
+    private var saving = 0
 
     init {
         viewModelScope.launch {
             themeRepository.themeConfiguration.collect { config ->
-                _themeConfiguration.value = config
+                // With quick taps, an earlier one read back here would undo the latest for a moment.
+                if (saving == 0) _themeConfiguration.value = config
             }
         }
     }
@@ -60,14 +45,13 @@ class ThemeViewModel(
     fun updateTheme(config: ThemeConfiguration) {
         _themeConfiguration.value = config
 
+        saving++
         viewModelScope.launch {
-            themeRepository.setThemeConfig(config)
+            try {
+                themeRepository.setThemeConfig(config)
+            } finally {
+                saving--
+            }
         }
-    }
-
-    fun setFont(font: AppFont) {
-        val current = _themeConfiguration.value
-        val newConfig = current.copy(appFont = font)
-        updateTheme(newConfig)
     }
 }

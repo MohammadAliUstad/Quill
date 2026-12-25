@@ -13,12 +13,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yugentech.quill.R
-import com.yugentech.theme.WindSongFont
 
 /**
  * The close of Meet Aira: a short note in Aira's own voice rather than a pitch. A large quote
@@ -38,10 +36,9 @@ fun AiraNote(modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.tertiaryContainer)
             .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 20.dp)
     ) {
-        // A large opening quote, set in a serif so it reads as a letter's mark, not an icon
+        // A large opening quote
         Text(
             text = "“",
-            fontFamily = FontFamily.Serif,
             fontSize = 72.sp,
             lineHeight = 72.sp,
             fontWeight = FontWeight.Bold,
@@ -51,17 +48,16 @@ fun AiraNote(modifier: Modifier = Modifier) {
 
         Text(
             text = stringResource(R.string.aira_note_body),
-            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Serif),
+            style = MaterialTheme.typography.bodyLarge,
             fontSize = 18.sp,
             lineHeight = 28.sp,
             color = content
         )
 
-        // Signed off at the bottom right, her name in script, as a letter ends
+        // Signed off at the bottom right, as a letter ends
         Text(
             text = "Aira",
-            fontFamily = WindSongFont,
-            fontSize = 36.sp,
+            style = MaterialTheme.typography.headlineMedium,
             color = content,
             modifier = Modifier
                 .align(Alignment.End)

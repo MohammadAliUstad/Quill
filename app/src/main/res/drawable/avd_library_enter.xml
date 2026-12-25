@@ -1,0 +1,120 @@
+<!-- The Library tab: an open book. When it's opened the pages flap once, part and fill in -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="24dp"
+            android:height="24dp"
+            android:viewportWidth="24"
+            android:viewportHeight="24">
+            <group
+                android:name="left_turn"
+                android:pivotX="12"
+                android:pivotY="12">
+                <path
+                    android:name="left"
+                    android:fillAlpha="0"
+                    android:fillColor="#000000"
+                    android:pathData="M 12 6.8 C 8.4 5.3 6.2 4.7 4 4.7 C 3.3 4.7 2.8 5.2 2.8 5.9 L 2.8 16.6 C 2.8 17.3 3.3 17.8 4 17.8 C 6.2 17.8 8.4 18.4 12 19.7 Z"
+                    android:strokeWidth="2.2"
+                    android:strokeColor="#000000"
+                    android:strokeLineJoin="round" />
+            </group>
+            <group
+                android:name="right_turn"
+                android:pivotX="12"
+                android:pivotY="12">
+                <path
+                    android:name="right"
+                    android:fillAlpha="0"
+                    android:fillColor="#000000"
+                    android:pathData="M 12 6.8 C 15.6 5.3 17.8 4.7 20 4.7 C 20.7 4.7 21.2 5.2 21.2 5.9 L 21.2 16.6 C 21.2 17.3 20.7 17.8 20 17.8 C 17.8 17.8 15.6 18.4 12 19.7 Z"
+                    android:strokeWidth="2.2"
+                    android:strokeColor="#000000"
+                    android:strokeLineJoin="round" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="left">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="300"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="pathData"
+                    android:valueFrom="M 12 6.8 C 8.4 5.3 6.2 4.7 4 4.7 C 3.3 4.7 2.8 5.2 2.8 5.9 L 2.8 16.6 C 2.8 17.3 3.3 17.8 4 17.8 C 6.2 17.8 8.4 18.4 12 19.7 Z"
+                    android:valueTo="M 10.3 6.8 C 8.4 5.3 6.2 4.7 4 4.7 C 3.3 4.7 2.8 5.2 2.8 5.9 L 2.8 16.6 C 2.8 17.3 3.3 17.8 4 17.8 C 6.2 17.8 8.4 18.4 10.3 19.7 Z"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="300"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="fillAlpha"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="left_turn">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="140"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="scaleX"
+                    android:valueFrom="1"
+                    android:valueTo="0.6"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="220"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="scaleX"
+                    android:startOffset="140"
+                    android:valueFrom="0.6"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="right">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="300"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="pathData"
+                    android:valueFrom="M 12 6.8 C 15.6 5.3 17.8 4.7 20 4.7 C 20.7 4.7 21.2 5.2 21.2 5.9 L 21.2 16.6 C 21.2 17.3 20.7 17.8 20 17.8 C 17.8 17.8 15.6 18.4 12 19.7 Z"
+                    android:valueTo="M 13.7 6.8 C 15.6 5.3 17.8 4.7 20 4.7 C 20.7 4.7 21.2 5.2 21.2 5.9 L 21.2 16.6 C 21.2 17.3 20.7 17.8 20 17.8 C 17.8 17.8 15.6 18.4 13.7 19.7 Z"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="300"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="fillAlpha"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="right_turn">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="140"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="scaleX"
+                    android:valueFrom="1"
+                    android:valueTo="0.6"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="220"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="scaleX"
+                    android:startOffset="140"
+                    android:valueFrom="0.6"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

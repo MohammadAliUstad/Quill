@@ -59,15 +59,13 @@ class ReaderActivity : AppCompatActivity() {
         setContent {
             val uiState by viewModel.uiState.collectAsState()
             val preferences by viewModel.readerPreferences.collectAsState()
-            val currentThemeConfig by themeRepository.themeConfiguration.collectAsState(
-                initial = ThemeConfiguration()
-            )
+            val themeConfiguration by themeRepository.themeConfiguration.collectAsState(initial = ThemeConfiguration())
             val hapticsEnabled by hapticsEnabledFlow.collectAsState(initial = true)
 
             val density = androidx.compose.ui.platform.LocalDensity.current
             val statusBarHeightDp = with(density) { statusBarHeightPx.toDp() }
 
-            QuillTheme(themeConfiguration = currentThemeConfig, hapticsEnabled = hapticsEnabled) {
+            QuillTheme(themeConfiguration = themeConfiguration, hapticsEnabled = hapticsEnabled) {
                 ReaderScreen(
                     viewModel = viewModel,
                     uiState = uiState,

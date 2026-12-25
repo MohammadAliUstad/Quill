@@ -77,8 +77,8 @@
     <string name="reader_back">Back</string>
     <string name="reader_toc">TOC</string>
     <string name="reader_settings">Settings</string>
-    <string name="reader_display_settings">Display Settings</string>
-    <string name="reader_display_settings_subtitle">Customize text size, layout, and appearance</string>
+    <string name="reader_page_settings">Page</string>
+    <string name="reader_text_settings">Text</string>
     <string name="reader_reading_mode">Reading Mode</string>
     <string name="reader_paged">Paged</string>
     <string name="reader_realistic">Realistic</string>
@@ -97,7 +97,7 @@
     <string name="reader_volume_navigation">Volume Button Navigation</string>
     <string name="reader_volume_navigation_subtitle">Turn pages using physical volume keys</string>
     <string name="reader_reset_defaults">Reset to Defaults</string>
-    <string name="reader_reset_defaults_body">Are you sure you want to restore all reading settings to their original configuration?</string>
+    <string name="reader_reset_defaults_body">Restore the settings on this sheet to their defaults?</string>
     <string name="reader_reset">Reset</string>
     <string name="reader_cancel">Cancel</string>
     <string name="reader_theme_light">Light</string>

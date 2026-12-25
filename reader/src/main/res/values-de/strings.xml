@@ -74,8 +74,8 @@
     <string name="reader_back">Zurück</string>
     <string name="reader_toc">Inhalt</string>
     <string name="reader_settings">Einstellungen</string>
-    <string name="reader_display_settings">Anzeigeeinstellungen</string>
-    <string name="reader_display_settings_subtitle">Passe Textgröße, Layout und Darstellung an</string>
+    <string name="reader_page_settings">Seite</string>
+    <string name="reader_text_settings">Text</string>
     <string name="reader_reading_mode">Lesemodus</string>
     <string name="reader_paged">Seiten</string>
     <string name="reader_realistic">Realistisch</string>
@@ -94,7 +94,7 @@
     <string name="reader_volume_navigation">Mit Lautstärketasten blättern</string>
     <string name="reader_volume_navigation_subtitle">Seiten mit den Lautstärketasten umblättern</string>
     <string name="reader_reset_defaults">Auf Standard zurücksetzen</string>
-    <string name="reader_reset_defaults_body">Möchtest du wirklich alle Leseeinstellungen auf die ursprüngliche Konfiguration zurücksetzen?</string>
+    <string name="reader_reset_defaults_body">Die Einstellungen in diesem Bereich auf die Standardwerte zurücksetzen?</string>
     <string name="reader_reset">Zurücksetzen</string>
     <string name="reader_cancel">Abbrechen</string>
     <string name="reader_theme_light">Hell</string>

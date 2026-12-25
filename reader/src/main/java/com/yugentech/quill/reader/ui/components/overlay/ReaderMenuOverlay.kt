@@ -1,9 +1,6 @@
 package com.yugentech.quill.reader.ui.components.overlay
 
 import com.yugentech.quill.reader.ui.components.overlay.components.ReaderPanel
-import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Color
-import com.yugentech.theme.layout.systemSidePadding
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -15,7 +12,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,8 +31,6 @@ import kotlin.math.roundToInt
 @Composable
 fun ReaderMenuOverlay(
     modifier: Modifier = Modifier,
-    // The colour of the page under the controls
-    pageColor: Color,
     isVisible: Boolean,
     isPro: Boolean,
     showBottomControls: Boolean = true,
@@ -68,15 +62,6 @@ fun ReaderMenuOverlay(
     // No LocalGlassSource, so the controls are a solid fill: glass has the page drawn again into a
     // layer for each piece of it, and the web view crashes when several do that at once
     Box(modifier = modifier.fillMaxSize()) {
-        // Quietens the page while its controls are up. Touches go through to the page.
-        AnimatedVisibility(
-            visible = isVisible && !showAiraPeek,
-            enter = fadeIn(tween(300)),
-            exit = fadeOut(tween(250))
-        ) {
-            Box(Modifier.fillMaxSize().background(pageColor.copy(alpha = 0.5f)))
-        }
-
         Box(modifier = Modifier.align(Alignment.TopCenter)) {
             ReaderTopBar(
                 isVisible = isVisible && !showAiraPeek,
@@ -106,9 +91,7 @@ fun ReaderMenuOverlay(
             visible = isVisible && showBottomControls,
             enter = slideInVertically(tween(300, easing = FastOutSlowInEasing)) { it } + fadeIn(),
             exit = slideOutVertically(tween(250, easing = FastOutSlowInEasing)) { it } + fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = systemSidePadding())
+            modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             ReaderPanel(
                 readerOverlayState = readerOverlayState,
@@ -119,7 +102,8 @@ fun ReaderMenuOverlay(
                 onSeek = { onAction(ReaderAction.OnSeek(it)) },
                 onTocClick = { onAction(ReaderAction.OnTocClick) },
                 onSoundClick = { onAction(ReaderAction.OnSoundClick) },
-                onSettingsClick = { onAction(ReaderAction.OnSettingsClick) },
+                onPageClick = { onAction(ReaderAction.OnPageClick) },
+                onTextClick = { onAction(ReaderAction.OnTextClick) },
                 onAiraClick = { onAction(ReaderAction.OnAskAiraClick) }
             )
         }

@@ -54,11 +54,12 @@ import com.yugentech.quill.database.model.Book
 import com.yugentech.quill.database.model.UserData
 import com.yugentech.quill.library.viewmodel.LibraryViewModel
 import com.yugentech.quill.ui.main.components.BottomBar
-import com.yugentech.quill.ui.main.components.ExitConfirmationDialog
-import com.yugentech.quill.ui.main.components.LogoutConfirmationDialog
+import com.yugentech.quill.ui.main.components.ExitSheet
+import com.yugentech.quill.ui.main.components.SignOutSheet
 import com.yugentech.quill.ui.main.components.QuillTab
 import com.yugentech.quill.ui.common.components.ResumeFab
-import com.yugentech.quill.ui.common.components.NotificationPermissionDialog
+import com.yugentech.quill.ui.common.glow.glowColors
+import com.yugentech.quill.ui.common.components.NotificationPermissionSheet
 import com.yugentech.quill.notification.permission.NotificationAccess
 import com.yugentech.quill.notification.viewmodel.NotificationViewModel
 import com.yugentech.quill.sources.discover.viewmodel.DiscoverViewModel
@@ -96,7 +97,6 @@ fun MainScreen(
     onShelfClick: (String) -> Unit,
     onSeeAllClick: (title: String) -> Unit,
     onAboutClick: () -> Unit = {},
-    onAppearanceClick: () -> Unit = {},
     onManageCategories: () -> Unit = {},
     onManageStorage: () -> Unit = {},
     onAiraSettings: () -> Unit = {},
@@ -129,19 +129,19 @@ fun MainScreen(
 
     val context = LocalContext.current
     var hasCheckedPermission by rememberSaveable { mutableStateOf(false) }
-    var showNotificationDialog by rememberSaveable { mutableStateOf(false) }
+    var showNotificationSheet by rememberSaveable { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { isGranted ->
-            if (!isGranted) showNotificationDialog = true
+            if (!isGranted) showNotificationSheet = true
         }
     )
 
     // Notifications default to on in Quill's settings, but the phone has to allow them too (the
     // POST_NOTIFICATIONS permission on Android 13+, or Quill's notifications switched off in system
     // settings on any version). If it doesn't, ask once: the system prompt where Android can still
-    // show it, and if that's declined (or can't be shown), a dialog that leads to system settings.
+    // show it, and if that's declined (or can't be shown), a sheet that leads to system settings.
     // After that the app doesn't ask again; the Enable Notifications toggle in Settings shows the
     // phone's real state and leads back there.
     LaunchedEffect(Unit) {
@@ -155,7 +155,7 @@ fun MainScreen(
         if (NotificationAccess.needsRuntimePermission(context)) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            showNotificationDialog = true
+            showNotificationSheet = true
         }
     }
 
@@ -168,8 +168,8 @@ fun MainScreen(
     var currentTab by rememberSaveable { mutableStateOf(QuillTab.Library) }
     var scrollLibraryToBottom by remember { mutableStateOf(false) }
     var isScrollingDown by remember { mutableStateOf(false) }
-    var showExitDialog by remember { mutableStateOf(false) }
-    var showSignOutDialog by remember { mutableStateOf(false) }
+    var showExitSheet by remember { mutableStateOf(false) }
+    var showSignOutSheet by remember { mutableStateOf(false) }
 
     var isLibraryEmpty by remember { mutableStateOf(false) }
     var showFilePickerSheet by remember { mutableStateOf(false) }
@@ -199,7 +199,7 @@ fun MainScreen(
     }
 
     BackHandler(enabled = currentTab == QuillTab.Library) {
-        showExitDialog = true
+        showExitSheet = true
     }
 
     // On its side, the dock stands at the start of the window instead of along the bottom
@@ -310,23 +310,22 @@ fun MainScreen(
                             contentPadding = pagePadding,
                             userData = userData,
                             streakCount = userUiState.streakCount,
-                            onUpdateName = userViewModel::updateName,
-                            onUpdateAvatar = userViewModel::updateAvatar,
+                            onUpdateProfile = userViewModel::updateProfile,
                             themeViewModel = themeViewModel,
                             onAbout = onAboutClick,
-                            onAppearance = onAppearanceClick,
                             onManageCategories = onManageCategories,
                             onManageStorage = onManageStorage,
                             onAboutAira = onAiraSettings,
-                            onSignOut = { showSignOutDialog = true },
+                            onSignOut = { showSignOutSheet = true },
                             onSubscriptions = onSubscriptions,
-                            onExit = { showExitDialog = true },
+                            onExit = { showExitSheet = true },
                             isIndexingActive = isIndexingActive,
                             onViewIndexingQueue = onViewIndexingQueue,
                             onWhatsNew = onWhatsNew,
                             onMoreApps = onMoreApps,
                             onReplayOnboarding = onReplayOnboarding,
                             onLanguage = onLanguage,
+                            onOpenInsights = { currentTab = QuillTab.Insights },
                             isGuest = isGuest,
                             // A guest has no account to come back to, so leaving removes their library
                             onExitGuest = onSignOut,
@@ -335,6 +334,10 @@ fun MainScreen(
                 }
             }
 
+            // Settings has a page colour of its own
+            val colors = MaterialTheme.colorScheme
+            val pageColor = if (currentTab == QuillTab.Settings) remember(colors) { glowColors(colors).page } else colors.background
+
             // A soft fade into the background along the bottom, under the dock, so the page
             // dissolves away behind it instead of being cut off at a hard edge
             Box(
@@ -342,7 +345,7 @@ fun MainScreen(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .height(innerPadding.calculateBottomPadding() + BottomFadeExtra)
-                    .background(rememberSmoothBottomScrimBrush(MaterialTheme.colorScheme.background))
+                    .background(rememberSmoothBottomScrimBrush(pageColor))
             )
 
             if (hasSideBar) CompositionLocalProvider(LocalGlassSource provides glass) {
@@ -396,30 +399,30 @@ fun MainScreen(
         )
     }
 
-    if (showExitDialog) {
-        ExitConfirmationDialog(
+    if (showExitSheet) {
+        ExitSheet(
             onConfirm = {
-                showExitDialog = false
+                showExitSheet = false
                 onExitApp()
             },
-            onDismiss = { showExitDialog = false },
+            onDismiss = { showExitSheet = false },
         )
     }
 
-    if (showNotificationDialog) {
-        NotificationPermissionDialog(
-            onDismiss = { showNotificationDialog = false },
-            onOpenSettings = { showNotificationDialog = false }
+    if (showNotificationSheet) {
+        NotificationPermissionSheet(
+            onDismiss = { showNotificationSheet = false },
+            onOpenSettings = { showNotificationSheet = false }
         )
     }
 
-    if (showSignOutDialog) {
-        LogoutConfirmationDialog(
+    if (showSignOutSheet) {
+        SignOutSheet(
             onConfirm = {
-                showSignOutDialog = false
+                showSignOutSheet = false
                 onSignOut()
             },
-            onDismiss = { showSignOutDialog = false },
+            onDismiss = { showSignOutSheet = false },
         )
     }
 }

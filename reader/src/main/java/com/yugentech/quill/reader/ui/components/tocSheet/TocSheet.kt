@@ -3,7 +3,6 @@ package com.yugentech.quill.reader.ui.components.tocSheet
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.core.animateDpAsState
-import com.yugentech.theme.SheetTheme
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -82,60 +81,58 @@ fun TocSheet(
     CompositionLocalProvider(
         LocalOverscrollFactory provides null
     ) {
-        SheetTheme {
-            ModalBottomSheet(
-                onDismissRequest = onDismiss,
-                sheetState = sheetState,
-                shape = RoundedCornerShape(
-                    topStart = cornerRadius, topEnd = cornerRadius
-                ),
-                modifier = Modifier.fillMaxHeight(),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                dragHandle = {
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = sheetState,
+            shape = RoundedCornerShape(
+                topStart = cornerRadius, topEnd = cornerRadius
+            ),
+            modifier = Modifier.fillMaxHeight(),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            dragHandle = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {})
+                        .padding(vertical = 22.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = {})
-                            .padding(vertical = 22.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 32.dp, height = 6.dp)
-                                .background(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                    shape = CircleShape
-                                )
-                        )
-                    }
-                }) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.reader_toc_title),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
-                        )
-                    }
-
-                    itemsIndexed(flattenedToc) { index, item ->
-                        val isActive = index == activeIndex
-                        SimpleTocItem(
-                            item = item, isActive = isActive, onClick = onTocItemClick
-                        )
-                    }
-
-                    item { Spacer(modifier = Modifier.height(24.dp)) }
+                            .size(width = 32.dp, height = 6.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                shape = CircleShape
+                            )
+                    )
                 }
+            }) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                item {
+                    Text(
+                        text = stringResource(R.string.reader_toc_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
+                    )
+                }
+
+                itemsIndexed(flattenedToc) { index, item ->
+                    val isActive = index == activeIndex
+                    SimpleTocItem(
+                        item = item, isActive = isActive, onClick = onTocItemClick
+                    )
+                }
+
+                item { Spacer(modifier = Modifier.height(24.dp)) }
             }
         }
     }

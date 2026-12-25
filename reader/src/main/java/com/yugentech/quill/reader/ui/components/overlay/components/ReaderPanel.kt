@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,10 +21,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Icon
@@ -38,6 +41,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -47,22 +53,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yugentech.quill.reader.R
-import com.yugentech.quill.reader.ui.common.LITERATA_ASSET
-import com.yugentech.quill.reader.ui.common.rememberBookFont
 import com.yugentech.quill.reader.ui.components.aira.components.AiraPeekAvatar
 import com.yugentech.quill.reader.ui.components.overlay.ReaderOverlayState
-import com.yugentech.theme.glass.LocalGlassSource
-import com.yugentech.theme.glass.glass
 import com.yugentech.theme.glass.glassTint
 import com.yugentech.theme.layout.ReadableContentWidth
 import com.yugentech.theme.layout.isCompactHeight
+import com.yugentech.theme.layout.systemSidePadding
 import kotlin.math.roundToInt
 
-private val PanelShape = RoundedCornerShape(36.dp)
+private val PanelShape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
 
 /**
- * The reader's bottom controls, one glass panel floating over the page: where the reader is, the
- * slider through the book, and the ways to its contents, sounds, look and Aira.
+ * The reader's bottom controls, one panel across the foot of the screen, out to its edges: where the reader is, the
+ * slider through the book, and the ways to its contents, sounds, pages, text and Aira.
  */
 @Composable
 fun ReaderPanel(
@@ -74,7 +77,8 @@ fun ReaderPanel(
     onSeek: (Float) -> Unit,
     onTocClick: () -> Unit,
     onSoundClick: () -> Unit,
-    onSettingsClick: () -> Unit,
+    onPageClick: () -> Unit,
+    onTextClick: () -> Unit,
     onAiraClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -87,7 +91,8 @@ fun ReaderPanel(
         ) {
             PanelButton(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.reader_toc_title), size, onTocClick)
             PanelButton(Icons.Rounded.GraphicEq, stringResource(R.string.reader_ambient_sounds), size, onSoundClick)
-            PanelButton(Icons.Rounded.FormatSize, stringResource(R.string.reader_display_settings), size, onSettingsClick)
+            PanelButton(Icons.Rounded.AutoStories, stringResource(R.string.reader_page_settings), size, onPageClick)
+            PanelButton(Icons.Rounded.FormatSize, stringResource(R.string.reader_text_settings), size, onTextClick)
             AnimatedVisibility(
                 visible = showAira,
                 enter = fadeIn() + scaleIn(),
@@ -110,30 +115,29 @@ fun ReaderPanel(
 
     Column(
         modifier = modifier
-            .padding(8.dp)
-            .widthIn(max = ReadableContentWidth)
             .fillMaxWidth()
-            .glass(
-                source = LocalGlassSource.current,
-                shape = PanelShape,
-                // Dense: there's a page of text behind it
-                tint = glassTint().copy(alpha = 0.8f)
-            )
+            // What sets it apart from a page of nearly the same colour
+            .dropShadow(PanelShape, Shadow(radius = 26.dp, color = Color.Black.copy(alpha = 0.14f)))
+            .background(glassTint().copy(alpha = 1f), PanelShape)
+            // Only what's in it keeps clear of the system bars, and to a readable width
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+            .padding(horizontal = systemSidePadding())
+            .wrapContentWidth()
+            .widthIn(max = ReadableContentWidth)
             .padding(horizontal = 20.dp)
             .padding(top = if (isCompact) 12.dp else 22.dp, bottom = if (isCompact) 4.dp else 12.dp)
     ) {
         if (isCompact) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Place(readerOverlayState, sliderPosition, currentPage, Modifier.weight(1f))
-                buttons(Modifier.padding(start = 20.dp).widthIn(max = 232.dp).fillMaxWidth(), 48.dp)
+                buttons(Modifier.padding(start = 20.dp).widthIn(max = 286.dp).fillMaxWidth(), 48.dp)
             }
         } else {
             Place(readerOverlayState, sliderPosition, currentPage, Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
         }
 
-        PlaceSlider(readerOverlayState, sliderPosition, interactionSource, onSeek)
+        PlaceSlider(readerOverlayState.totalPages, sliderPosition, interactionSource, onSeek)
 
         if (!isCompact) {
             Spacer(Modifier.height(10.dp))
@@ -163,7 +167,6 @@ private fun Place(
             Text(
                 text = state.chapterTitle.ifBlank { stringResource(R.string.reader_chapter) },
                 style = MaterialTheme.typography.titleLarge,
-                fontFamily = rememberBookFont(LITERATA_ASSET),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -190,7 +193,7 @@ private fun Place(
 
 @Composable
 private fun PlaceSlider(
-    state: ReaderOverlayState,
+    totalPages: Int,
     sliderPosition: Float,
     interactionSource: MutableInteractionSource,
     onSeek: (Float) -> Unit
@@ -200,13 +203,12 @@ private fun PlaceSlider(
     // The last page that ticked, so a page doesn't tick twice
     var lastHapticPage by remember { mutableIntStateOf(-1) }
 
-    ChapterSlider(
+    BookSlider(
         value = if (draggingValue >= 0f) draggingValue else sliderPosition,
-        chapterStarts = state.chapterStarts,
         interactionSource = interactionSource,
         onValueChange = { position ->
             draggingValue = position
-            val page = (position * (state.totalPages - 1)).roundToInt() + 1
+            val page = (position * (totalPages - 1)).roundToInt() + 1
             if (page != lastHapticPage) {
                 haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                 lastHapticPage = page

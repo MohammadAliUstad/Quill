@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import com.yugentech.theme.layout.isLandscape
 import com.yugentech.theme.layout.isCompactHeight
 import android.view.ViewTreeObserver
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -60,7 +61,8 @@ import com.yugentech.quill.reader.ui.components.paper.PaperShader
 import com.yugentech.quill.reader.ui.components.paper.dimmedLikePaper
 import com.yugentech.quill.reader.ui.components.paper.onPaper
 import com.yugentech.quill.reader.ui.components.paper.rememberPaperSheet
-import com.yugentech.quill.reader.ui.components.settingsSheet.SettingsSheet
+import com.yugentech.quill.reader.ui.components.settingsSheet.PageSheet
+import com.yugentech.quill.reader.ui.components.settingsSheet.TextSheet
 import com.yugentech.quill.reader.ui.components.soundSheet.SoundSelectionSheet
 import com.yugentech.quill.reader.ui.components.tocSheet.TocSheet
 import com.yugentech.quill.reader.viewmodel.reader.ReaderUiState
@@ -239,8 +241,8 @@ private fun ReaderSuccess(
     }
     var isMatchingPaper by remember { mutableStateOf(false) }
     // Sheets and dialogs have windows of their own, which the page's dimming doesn't reach
-    val hasOtherWindow = screenState.showSettingsSheet || screenState.showTocSheet ||
-        screenState.showSoundSheet || pendingHighlightLocator != null || highlightToDelete != null
+    val hasOtherWindow = screenState.showPageSheet || screenState.showTextSheet ||
+        screenState.showTocSheet || screenState.showSoundSheet || pendingHighlightLocator != null || highlightToDelete != null
     val paper = rememberPaperSheet(
         settings = paperSettings,
         eInk = turnsPages && !preferences.realisticPages,
@@ -271,10 +273,14 @@ private fun ReaderSuccess(
     DisposableEffect(pageTurn) { onDispose { pageTurn.release() } }
 
     if (paper != null) {
-        // The last page is only on this one if they follow each other
+        // The next page shows through this one. It's another one after a jump, or in another layout
         val isJumping = screenState.targetJumpHref != null || screenState.pendingSeekProgress != null ||
             screenState.targetLocator != null
-        LaunchedEffect(paper, isJumping, engineScrollMode) { paper.clear() }
+        LaunchedEffect(
+            paper, pageTurn, isJumping, turnsPages, isMatchingPaper, bookPreferences, LocalConfiguration.current
+        ) {
+            if (turnsPages && !isJumping && !isMatchingPaper) pageTurn.lookAhead(paper) else paper.clear()
+        }
 
         val view = LocalView.current
         DisposableEffect(paper, view, engineScrollMode) {
@@ -383,7 +389,6 @@ private fun ReaderSuccess(
 
         ReaderMenuOverlay(
             modifier = Modifier.zIndex(1f),
-            pageColor = targetBgColor,
             isPro = isPro,
             isVisible = screenState.isMenuVisible || screenState.showAiraPeek,
             showBottomControls = !screenState.showAiraPeek,
@@ -396,9 +401,14 @@ private fun ReaderSuccess(
             onAction = { action ->
                 when (action) {
                     is ReaderAction.OnBackClick -> onBackClick()
-                    is ReaderAction.OnSettingsClick -> {
+                    is ReaderAction.OnPageClick -> {
                         screenState.isMenuVisible = false
-                        screenState.showSettingsSheet = true
+                        screenState.showPageSheet = true
+                    }
+
+                    is ReaderAction.OnTextClick -> {
+                        screenState.isMenuVisible = false
+                        screenState.showTextSheet = true
                     }
 
                     is ReaderAction.OnTocClick -> {
@@ -559,8 +569,8 @@ private fun ReaderSuccess(
         )
     }
 
-    if (screenState.showSettingsSheet) {
-        SettingsSheet(
+    if (screenState.showPageSheet) {
+        PageSheet(
             preferences = preferences,
             onPreferencesChange = {
                 onPreferencesChange(it.copy(publisherStyles = false))
@@ -568,14 +578,22 @@ private fun ReaderSuccess(
             onRealisticPagesChange = { viewModel.updateRealisticPages(it) },
             onPaperChange = { viewModel.updatePaper(it) },
             onMatchPaper = {
-                screenState.showSettingsSheet = false
+                screenState.showPageSheet = false
                 // Comparing it with a real sheet is only any use in the light it will be read in
                 if (!paperSettings.followsLight) viewModel.updatePaper(paperSettings.copy(followsLight = true))
                 isMatchingPaper = true
             },
             onVolumeNavigationChange = { viewModel.updateVolumeNavigation(it) },
             onNightLightChange = { viewModel.updateNightLight(it) },
-            onDismiss = { screenState.showSettingsSheet = false }
+            onDismiss = { screenState.showPageSheet = false }
+        )
+    }
+
+    if (screenState.showTextSheet) {
+        TextSheet(
+            epub = preferences.epub,
+            onPreferencesChange = { onPreferencesChange(it.copy(publisherStyles = false)) },
+            onDismiss = { screenState.showTextSheet = false }
         )
     }
 }

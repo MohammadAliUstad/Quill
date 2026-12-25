@@ -1,7 +1,5 @@
 package com.yugentech.quill.reader.ui.components.aira.components
 
-import com.yugentech.quill.reader.ui.common.rememberBookFont
-import com.yugentech.quill.reader.ui.common.LITERATA_ASSET
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
@@ -58,7 +56,6 @@ fun SelectionSnippet(
         Text(
             text = "\u201C$displayText\u201D",
             style = MaterialTheme.typography.bodyLarge,
-            fontFamily = rememberBookFont(LITERATA_ASSET),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             maxLines = 3,

@@ -31,11 +31,8 @@ class AuraBackgroundState {
 /** The [AuraBackgroundState] of the background drawn behind the current screen (AppNavHost). */
 val LocalAuraBackground = staticCompositionLocalOf { AuraBackgroundState() }
 
-/**
- * The routes that sit on the shared aura: the onboarding (first run, and opened again from
- * Settings) and both sign-in screens.
- */
-val AuraRoutes = setOf("onboarding", "onboarding_replay", "sign_in", "sign_up")
+/** The routes that sit on the shared aura: both sign-in screens. */
+val AuraRoutes = setOf("sign_in", "sign_up")
 
 /**
  * The app's own colours, kept while [AuraTheme] recolours the open background, so cards and
@@ -44,7 +41,7 @@ val AuraRoutes = setOf("onboarding", "onboarding_replay", "sign_in", "sign_up")
 private val LocalPaperScheme = staticCompositionLocalOf<ColorScheme?> { null }
 
 /**
- * The colours for screens on [QuillAuraBackground] (the onboarding and the sign-in screens). The
+ * The colours for screens on [QuillAuraBackground] (the sign-in screens). The
  * app's own colours throughout, so buttons, bars and accents stay in the theme's primary; only
  * the background becomes the aura's tone, and text on it takes that tone's own "on" colour so it
  * reads on the gradient. Cards and pages can go back to the untouched colours with [OnPaper].
@@ -91,7 +88,7 @@ private fun auraBase(scheme: ColorScheme): Color = lerp(scheme.background, schem
 private const val AURA_TINT = 0.6f
 
 /**
- * Quill's first-run and auth background, as Sessions': all in the aura colour's own hue (from
+ * Quill's sign-in background, as Sessions': all in the aura colour's own hue (from
  * [AuraTheme], the theme's primary container), a top-to-bottom gradient from a light to a deep
  * shade of it, with glows of lighter and deeper shades laid over it and a deep shadow between
  * them for contrast. It holds still: the glows sit in fixed places, so the screens on it move

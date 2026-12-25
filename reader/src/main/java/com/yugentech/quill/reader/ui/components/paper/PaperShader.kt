@@ -14,9 +14,8 @@ internal object PaperShader {
     const val INK = 0xFF2C2A27.toInt()
     const val PAPER = 0xFFEFECE4.toInt()
 
-    /** How strongly the last page shows through paper, and how strongly e-ink remembers it. */
+    /** How strongly the next page shows through this one. */
     const val SHOWS_THROUGH = 0.045f
-    const val LEFT_BEHIND = 0.035f
 
     /** How much light and shade the fibres have. On book paper it's only just there. */
     const val GRAIN = 0.034f
@@ -95,14 +94,14 @@ internal object PaperShader {
     const val AT_REST = UNIFORMS + """
         uniform shader content;
         uniform shader fibres;
-        uniform shader last;
+        uniform shader next;
         uniform vec2 uPlace;
         uniform float uSwap;
 
         vec4 grain(vec2 point) { return vec4(fibres.eval(point)); }
         // Past its edges there is nothing, which would look like ink
         vec4 page(vec2 point) { return vec4(content.eval(clamp(point, vec2(0.5), uSize - 0.5))); }
-        vec4 ghost(vec2 point) { return vec4(last.eval(point)); }
+        vec4 ghost(vec2 point) { return vec4(next.eval(point)); }
     """ + SURFACE + "\n%SHEET%\n" + """
         half4 main(float2 point) {
             float shown = float(content.eval(point).a);

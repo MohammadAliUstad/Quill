@@ -10,11 +10,5 @@ class ThemeRepositoryImpl(
 
     override val themeConfiguration = themeService.themeConfiguration
 
-    override suspend fun setThemeConfig(config: ThemeConfiguration) {
-        themeService.updateThemeConfig(config)
-    }
-
-    override suspend fun resetThemeToDefaults() {
-        themeService.resetToDefaults()
-    }
+    override suspend fun setThemeConfig(config: ThemeConfiguration) = themeService.updateThemeConfig(config)
 }

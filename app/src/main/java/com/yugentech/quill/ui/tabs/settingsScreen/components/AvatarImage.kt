@@ -1,67 +1,43 @@
 package com.yugentech.quill.ui.tabs.settingsScreen.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import com.yugentech.theme.tokens.components
-import androidx.compose.ui.res.stringResource
+import com.yugentech.quill.ui.common.glow.LocalGlow
 
+/**
+ * An avatar in a circle. The circle is pale in the dark too, as the figures are drawn in black. The
+ * drawings are tall portraits with space around the figure, so they're drawn larger than the circle
+ * and nudged down.
+ */
 @Composable
-fun AvatarImage(
-    avatarId: Int?,
-    modifier: Modifier = Modifier,
-    size: Dp = MaterialTheme.components.imageSizeMedium,
-    // The drawing's own size, which can be larger than the circle (`size`) so the figure fills
-    // it; the drawings are tall portraits with empty space around the figure. Positive
-    // imageOffsetY moves the figure down inside the circle.
-    imageSize: Dp = size,
-    imageOffsetY: Dp = 0.dp,
-    contentDescription: String? = null
-) {
-    val avatar = AvatarRepository.getAvatarById(avatarId) ?: AvatarRepository.getDefaultAvatar()
-
+internal fun AvatarCircle(avatarId: Int?, size: Dp, modifier: Modifier = Modifier) {
+    val accent = LocalGlow.current.accent
     Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
             .size(size)
-            .clip(CircleShape),
-        contentAlignment = Alignment.Center
+            .clip(CircleShape)
+            .background(Brush.linearGradient(listOf(lerp(accent, Color.White, 0.86f), lerp(accent, Color.White, 0.6f))))
     ) {
+        // Its name is always written beside it, so it isn't read out as well
         Image(
-            painter = painterResource(id = avatar.drawableRes),
-            contentDescription = contentDescription ?: stringResource(avatar.name),
-            modifier = Modifier
-                .requiredSize(imageSize)
-                .offset(y = imageOffsetY)
+            painter = painterResource((AvatarRepository.getAvatarById(avatarId) ?: AvatarRepository.getDefaultAvatar()).drawableRes),
+            contentDescription = null,
+            modifier = Modifier.offset(y = size * 0.06f).requiredSize(size * 1.38f)
         )
     }
-}
-
-// The whole avatar drawing, uncropped, at `size` (the caller zooms by passing a size larger than
-// the space it sits in). Nothing draws outside its own bounds, so a fade or scale animation
-// around it never cuts part of the figure off.
-@Composable
-fun AvatarPortrait(
-    avatarId: Int?,
-    size: Dp,
-    modifier: Modifier = Modifier,
-    contentDescription: String? = null
-) {
-    val avatar = AvatarRepository.getAvatarById(avatarId) ?: AvatarRepository.getDefaultAvatar()
-
-    Image(
-        painter = painterResource(id = avatar.drawableRes),
-        contentDescription = contentDescription ?: stringResource(avatar.name),
-        modifier = modifier.size(size)
-    )
 }

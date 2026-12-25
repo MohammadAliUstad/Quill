@@ -28,9 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yugentech.quill.R
-import com.yugentech.theme.WindSongFont
 import kotlinx.coroutines.delay
 import androidx.compose.ui.res.stringResource
 
@@ -96,9 +94,7 @@ fun HeroSection() {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "Aira",
-                    fontFamily = WindSongFont,
-                    fontSize = 64.sp,
-                    fontWeight = FontWeight.Normal,
+                    style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(start = 8.dp)
                 )

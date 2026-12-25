@@ -74,8 +74,8 @@
     <string name="reader_back">Voltar</string>
     <string name="reader_toc">Sumário</string>
     <string name="reader_settings">Configurações</string>
-    <string name="reader_display_settings">Configurações de exibição</string>
-    <string name="reader_display_settings_subtitle">Personalize o tamanho do texto, o layout e a aparência</string>
+    <string name="reader_page_settings">Página</string>
+    <string name="reader_text_settings">Texto</string>
     <string name="reader_reading_mode">Modo de leitura</string>
     <string name="reader_paged">Paginado</string>
     <string name="reader_realistic">Realista</string>
@@ -94,7 +94,7 @@
     <string name="reader_volume_navigation">Navegação pelos botões de volume</string>
     <string name="reader_volume_navigation_subtitle">Vire as páginas com os botões físicos de volume</string>
     <string name="reader_reset_defaults">Restaurar padrões</string>
-    <string name="reader_reset_defaults_body">Tem certeza de que quer restaurar todas as configurações de leitura para o original?</string>
+    <string name="reader_reset_defaults_body">Restaurar os ajustes deste painel para os valores padrão?</string>
     <string name="reader_reset">Restaurar</string>
     <string name="reader_cancel">Cancelar</string>
     <string name="reader_theme_light">Claro</string>
