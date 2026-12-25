@@ -1,6 +1,8 @@
 package com.yugentech.quill.reader.ui.components.engine
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
 import android.util.AttributeSet
 import android.view.ActionMode
 import android.view.MotionEvent
@@ -11,6 +13,8 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.webkit.WebView
 import android.widget.FrameLayout
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
 import androidx.fragment.app.FragmentContainerView
 import com.yugentech.quill.reader.ui.components.engine.pageturn.PageTurnController
 import org.readium.r2.shared.publication.Locator
@@ -24,6 +28,9 @@ private const val MAX_SKIPPED_FRAMES = 3
 
 /** The share of the touch slop at which a drag turns the page: ahead of the web view's own scrolling. */
 private const val TURN_SLOP = 0.75f
+
+/** How long a picture covers the page while the web view goes back to drawing on the GPU. */
+private const val COVER_MS = 150L
 
 /** How far sideways (dp) a swipe must travel to change the chapter in scroll mode. */
 private const val MIN_CHAPTER_SWIPE_DP = 72f
@@ -80,6 +87,9 @@ class ReadiumWrapperView @JvmOverloads constructor(
      * they're let go.
      */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        // The page may be about to move, and the picture over it wouldn't
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) uncoverPage()
+
         if (!scrollMode) {
             return if (pageTurn?.enabled == true || turnGesture == TurnGesture.TURNING) turnPages(ev)
             else super.dispatchTouchEvent(ev)
@@ -225,6 +235,7 @@ class ReadiumWrapperView @JvmOverloads constructor(
         // GPU tile rasterization can lag behind selection handle movement;
         // software mode renders atomically to a single CPU bitmap.
         val webView = (originalView as? WebView) ?: findWebView(this)
+        uncoverPage()
         webView?.setLayerType(LAYER_TYPE_SOFTWARE, null)
 
         val generation = ++selectionGeneration
@@ -233,8 +244,11 @@ class ReadiumWrapperView @JvmOverloads constructor(
         onSelectionStarted()
 
         val onDestroy: () -> Unit = {
-            // Restore hardware rendering once the selection is settled/dismissed.
-            webView?.setLayerType(LAYER_TYPE_HARDWARE, null)
+            // Back to normal (still hardware) rendering once the selection is dismissed. Not
+            // LAYER_TYPE_HARDWARE: with a layer, drawing the page into a bitmap, as the realistic
+            // page turns do, gives back an old cached picture of it instead of the page as it is.
+            if (generation == selectionGeneration) coverPage()
+            webView?.setLayerType(LAYER_TYPE_NONE, null)
             // Only the newest selection's end releases the page (a restarted action mode may
             // already be holding it)
             if (generation == selectionGeneration) {
@@ -260,6 +274,33 @@ class ReadiumWrapperView @JvmOverloads constructor(
         val mode = super.startActionModeForChild(originalView, wrapped, type)
         activeActionMode = mode
         return mode
+    }
+
+    // ── Cover while the selection's software rendering ends ───────────────────────────────────
+    //
+    // The GPU has none of the page's tiles ready when the web view goes back to it, so the first
+    // frame can be missing part of the page: a blink. A picture of the page hides that frame.
+
+    private var pageCover: BitmapDrawable? = null
+    private val removeCover = Runnable { uncoverPage() }
+
+    private fun coverPage() {
+        uncoverPage()
+        if (width <= 0 || height <= 0 || !isAttachedToWindow) return
+        val picture = createBitmap(width, height)
+        draw(Canvas(picture))
+        pageCover = picture.toDrawable(resources).also {
+            it.setBounds(0, 0, width, height)
+            overlay.add(it)
+        }
+        postDelayed(removeCover, COVER_MS)
+    }
+
+    private fun uncoverPage() {
+        val cover = pageCover ?: return
+        pageCover = null
+        removeCallbacks(removeCover)
+        overlay.remove(cover)
     }
 
     // ── Page lock while text is selected (paginated mode) ─────────────────────────────────────
@@ -317,6 +358,7 @@ class ReadiumWrapperView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         unlockPageScroll()
+        uncoverPage()
         super.onDetachedFromWindow()
     }
 
