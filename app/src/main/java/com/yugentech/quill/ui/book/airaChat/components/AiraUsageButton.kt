@@ -41,6 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yugentech.quill.R
 import com.yugentech.quill.quota.model.QuotaLimits
+import com.yugentech.quill.domain.quotaResetTime
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Top bar button showing how many Aira queries are left today, as a ring with the count inside.
@@ -152,7 +154,7 @@ fun AiraUsageButton(
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = stringResource(R.string.usage_resets_midnight),
+                            text = stringResource(R.string.usage_resets_at, quotaResetTime(LocalContext.current)),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

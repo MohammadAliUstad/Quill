@@ -342,10 +342,10 @@
     <string name="usage_today">Today\'s usage</string>
     <string name="usage_count">%1$d of %2$d queries used</string>
     <string name="usage_left">%1$d left</string>
-    <string name="usage_resets_midnight">Resets at midnight</string>
+    <string name="usage_resets_at">Resets at %1$s</string>
     <string name="usage_upgrade">Get %1$d a day with Pro</string>
     <string name="usage_button">%1$d Aira queries left today. Show usage</string>
-    <string name="quota_pro_used">You\'ve used your 50 daily queries. Reset at midnight.</string>
+    <string name="quota_pro_used">You\'ve used your 50 daily queries. Resets at %1$s.</string>
     <string name="quota_free_used">Used your 5 free queries. Upgrade for 50/day.</string>
     <string name="pro">Pro</string>
     <string name="reset_chat">Reset Chat</string>
@@ -591,6 +591,7 @@
     <string name="feature_mistakes_body">Aira is an AI, so answers may not always be accurate.</string>
     <string name="billed_monthly">billed monthly</string>
     <string name="billed_annually">billed annually</string>
+    <string name="offer_free_trial">Free for %1$s, then %2$s</string>
     <string name="tier_basic">Basic Reader</string>
     <string name="tier_basic_subtitle">5 queries a day</string>
     <string name="tier_basic_body">Everything Aira can do, with 5 queries a day. Your allowance resets daily.</string>

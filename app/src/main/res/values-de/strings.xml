@@ -306,10 +306,10 @@
     <string name="usage_today">Heutige Nutzung</string>
     <string name="usage_count">%1$d von %2$d Anfragen genutzt</string>
     <string name="usage_left">%1$d übrig</string>
-    <string name="usage_resets_midnight">Zurückgesetzt um Mitternacht</string>
+    <string name="usage_resets_at">Zurückgesetzt um %1$s</string>
     <string name="usage_upgrade">%1$d pro Tag mit Pro</string>
     <string name="usage_button">Noch %1$d Aira-Anfragen heute. Nutzung anzeigen</string>
-    <string name="quota_pro_used">Du hast deine 50 täglichen Anfragen genutzt. Zurücksetzung um Mitternacht.</string>
+    <string name="quota_pro_used">Du hast deine 50 täglichen Anfragen genutzt. Zurücksetzung um %1$s.</string>
     <string name="quota_free_used">Du hast deine 5 kostenlosen Anfragen genutzt. Upgrade für 50 pro Tag.</string>
     <string name="pro">Pro</string>
     <string name="reset_chat">Chat zurücksetzen</string>
@@ -547,6 +547,7 @@
     <string name="feature_mistakes_body">Aira ist eine KI, deshalb sind ihre Antworten nicht immer korrekt.</string>
     <string name="billed_monthly">monatliche Abrechnung</string>
     <string name="billed_annually">jährliche Abrechnung</string>
+    <string name="offer_free_trial">%1$s kostenlos, danach %2$s</string>
     <string name="tier_basic">Basisleser</string>
     <string name="tier_basic_subtitle">5 Anfragen pro Tag</string>
     <string name="tier_basic_body">Alles, was Aira kann, mit 5 Anfragen pro Tag. Dein Kontingent wird täglich zurückgesetzt.</string>

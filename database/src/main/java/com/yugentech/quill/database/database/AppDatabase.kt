@@ -12,7 +12,6 @@ import com.yugentech.quill.database.dao.CatalogDao
 import com.yugentech.quill.database.dao.CategoryCacheDao
 import com.yugentech.quill.database.dao.CategoryDao
 import com.yugentech.quill.database.dao.HighlightDao
-import com.yugentech.quill.database.dao.QuotaDao
 import com.yugentech.quill.database.dao.ReadingSessionDao
 import com.yugentech.quill.database.dao.VisualDao
 import com.yugentech.quill.database.entity.AiraMessageEntity
@@ -63,7 +62,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun airaMessageDao(): AiraMessageDao
     abstract fun categoryCacheDao(): CategoryCacheDao
     abstract fun readingSessionDao(): ReadingSessionDao
-    abstract fun quotaDao(): QuotaDao
     abstract fun bookIndexingStateDao(): BookIndexingStateDao
     abstract fun highlightDao(): HighlightDao
     abstract fun visualDao(): VisualDao

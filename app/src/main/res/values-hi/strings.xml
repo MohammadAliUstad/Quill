@@ -306,10 +306,10 @@
     <string name="usage_today">आज का उपयोग</string>
     <string name="usage_count">%2$d में से %1$d प्रश्न इस्तेमाल हुए</string>
     <string name="usage_left">%1$d बाकी</string>
-    <string name="usage_resets_midnight">आधी रात को रीसेट</string>
+    <string name="usage_resets_at">%1$s पर रीसेट</string>
     <string name="usage_upgrade">Pro के साथ रोज़ %1$d पाएँ</string>
     <string name="usage_button">आज Aira के %1$d प्रश्न बाकी हैं। उपयोग देखें</string>
-    <string name="quota_pro_used">आपने आज के 50 सवाल इस्तेमाल कर लिए हैं। आधी रात को रीसेट होंगे।</string>
+    <string name="quota_pro_used">आपने आज के 50 सवाल इस्तेमाल कर लिए हैं। %1$s पर रीसेट होंगे।</string>
     <string name="quota_free_used">आपने 5 मुफ़्त सवाल इस्तेमाल कर लिए हैं। रोज़ 50 के लिए अपग्रेड करें।</string>
     <string name="pro">Pro</string>
     <string name="reset_chat">चैट रीसेट करें</string>
@@ -547,6 +547,7 @@
     <string name="feature_mistakes_body">Aira एक AI है, इसलिए उसके जवाब हमेशा सटीक नहीं होते।</string>
     <string name="billed_monthly">हर महीने बिल</string>
     <string name="billed_annually">हर साल बिल</string>
+    <string name="offer_free_trial">%1$s मुफ़्त, फिर %2$s</string>
     <string name="tier_basic">बेसिक पाठक</string>
     <string name="tier_basic_subtitle">रोज़ 5 सवाल</string>
     <string name="tier_basic_body">Aira की हर सुविधा, रोज़ 5 सवालों के साथ। आपकी सीमा हर दिन फिर से शुरू होती है।</string>

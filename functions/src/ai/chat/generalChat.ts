@@ -1,10 +1,8 @@
-import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { defineSecret } from "firebase-functions/params";
+import { HttpsError } from "firebase-functions/v2/https";
+import { airaFunction } from "../../core/airaFunction";
 import { callGemini } from "../../core/gemini";
 import { SETTINGS } from "../../core/models";
 import { buildChatPrompt, cleanHistory, ReaderContext, readerContextFrom } from "../prompts/aira";
-
-const geminiKey = defineSecret("GEMINI_API_KEY");
 
 // Answered from the model's own knowledge, which includes how the book ends: the spoiler rule in
 // the base prompt is what keeps that out.
@@ -26,22 +24,18 @@ ${selectedText ? `HIGHLIGHTED PASSAGE:\n${selectedText}\n\n` : ""}QUESTION:
 ${query}
 `.trim();
 
-export const generalChat = onCall(
-  { secrets: [geminiKey] },
-  async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Login required");
-    }
-
-    const { query, history, selectedText } = request.data;
+export const generalChat = airaFunction(
+  1,
+  async (data, geminiKey) => {
+    const { query, history, selectedText } = data;
 
     if (!query) {
       throw new HttpsError("invalid-argument", "Query is required");
     }
 
-    const ctx = readerContextFrom(request.data);
+    const ctx = readerContextFrom(data);
 
-    const text = await callGemini(geminiKey.value(), {
+    const text = await callGemini(geminiKey, {
       ...SETTINGS.generalChat,
       contents: [
         ...cleanHistory(history),

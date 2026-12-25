@@ -44,7 +44,7 @@
     <string name="reader_greeting_3">¡Pregúntame lo que quieras sobre la historia!</string>
     <string name="reader_greeting_4">¿Quieres profundizar en este capítulo?</string>
     <string name="reader_daily_limit_reached">Límite diario alcanzado</string>
-    <string name="reader_quota_pro_used">Has usado tus 50 consultas diarias. Se restablecen a medianoche.</string>
+    <string name="reader_quota_pro_used">Has usado tus 50 consultas diarias. Se restablecen a las %1$s.</string>
     <string name="reader_quota_free_used">Has usado tus 5 consultas gratuitas. Mejora a Pro para tener 50 al día.</string>
     <string name="reader_selected_word">Palabra seleccionada</string>
     <string name="reader_selected_words">Palabras seleccionadas</string>

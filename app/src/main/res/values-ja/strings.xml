@@ -306,10 +306,10 @@
     <string name="usage_today">今日の使用量</string>
     <string name="usage_count">%2$d件中%1$d件使用</string>
     <string name="usage_left">残り%1$d件</string>
-    <string name="usage_resets_midnight">深夜0時にリセット</string>
+    <string name="usage_resets_at">%1$sにリセット</string>
     <string name="usage_upgrade">Proなら1日%1$d件</string>
     <string name="usage_button">今日のAiraの残り: %1$d件。使用量を表示</string>
-    <string name="quota_pro_used">1日50回の質問をすべて使いました。午前0時にリセットされます。</string>
+    <string name="quota_pro_used">1日50回の質問をすべて使いました。%1$sにリセットされます。</string>
     <string name="quota_free_used">無料の5回をすべて使いました。アップグレードで1日50回に。</string>
     <string name="pro">Pro</string>
     <string name="reset_chat">チャットをリセット</string>
@@ -539,6 +539,7 @@
     <string name="feature_mistakes_body">Aira は AI なので、答えがいつも正確とは限りません。</string>
     <string name="billed_monthly">月払い</string>
     <string name="billed_annually">年払い</string>
+    <string name="offer_free_trial">%1$s間無料、その後は%2$s</string>
     <string name="tier_basic">ベーシック</string>
     <string name="tier_basic_subtitle">1日5回</string>
     <string name="tier_basic_body">Aira のすべての機能を、1日5回まで。回数は毎日リセットされます。</string>

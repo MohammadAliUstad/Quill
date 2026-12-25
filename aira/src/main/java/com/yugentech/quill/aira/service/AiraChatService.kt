@@ -112,9 +112,6 @@ class AiraChatService(
         e.message?.contains("MAX_TOKENS") == true ->
             "The answer was too long. Please try asking for a summary."
 
-        e.message?.contains("resource-exhausted") == true ->
-            "You've reached your free limit. Upgrade to Quill Pro."
-
-        else -> "Something went wrong. Please try again."
+        else -> AiraErrors.limitMessage(e) ?: AiraStrings.get(R.string.airachat_error)
     }
 }

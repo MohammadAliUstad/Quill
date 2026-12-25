@@ -44,7 +44,7 @@
     <string name="reader_greeting_3">关于这个故事，尽管问我！</string>
     <string name="reader_greeting_4">想深入了解这一章吗？</string>
     <string name="reader_daily_limit_reached">已达今日上限</string>
-    <string name="reader_quota_pro_used">你已用完今天的 50 次提问，午夜重置。</string>
+    <string name="reader_quota_pro_used">你已用完今天的 50 次提问，%1$s 重置。</string>
     <string name="reader_quota_free_used">你已用完 5 次免费提问。升级到 Pro 每天可用 50 次。</string>
     <string name="reader_selected_word">选中的词</string>
     <string name="reader_selected_words">选中的词语</string>

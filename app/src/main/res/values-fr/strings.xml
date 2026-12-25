@@ -306,10 +306,10 @@
     <string name="usage_today">Utilisation du jour</string>
     <string name="usage_count">%1$d requêtes sur %2$d utilisées</string>
     <string name="usage_left">%1$d restantes</string>
-    <string name="usage_resets_midnight">Réinitialisation à minuit</string>
+    <string name="usage_resets_at">Réinitialisation à %1$s</string>
     <string name="usage_upgrade">%1$d par jour avec Pro</string>
     <string name="usage_button">Il reste %1$d requêtes Aira aujourd\'hui. Voir l\'utilisation</string>
-    <string name="quota_pro_used">Vous avez utilisé vos 50 requêtes quotidiennes. Remise à zéro à minuit.</string>
+    <string name="quota_pro_used">Vous avez utilisé vos 50 requêtes quotidiennes. Remise à zéro à %1$s.</string>
     <string name="quota_free_used">Vous avez utilisé vos 5 requêtes gratuites. Passez à 50 par jour.</string>
     <string name="pro">Pro</string>
     <string name="reset_chat">Réinitialiser la discussion</string>
@@ -555,6 +555,7 @@
     <string name="feature_mistakes_body">Aira est une IA : ses réponses ne sont pas toujours exactes.</string>
     <string name="billed_monthly">facturé mensuellement</string>
     <string name="billed_annually">facturé annuellement</string>
+    <string name="offer_free_trial">Gratuit pendant %1$s, puis %2$s</string>
     <string name="tier_basic">Lecteur essentiel</string>
     <string name="tier_basic_subtitle">5 requêtes par jour</string>
     <string name="tier_basic_body">Tout ce que sait faire Aira, avec 5 requêtes par jour. Votre quota se renouvelle chaque jour.</string>

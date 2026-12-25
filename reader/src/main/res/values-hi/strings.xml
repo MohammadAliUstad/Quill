@@ -44,7 +44,7 @@
     <string name="reader_greeting_3">कहानी के बारे में मुझसे कुछ भी पूछें!</string>
     <string name="reader_greeting_4">इस अध्याय में और गहराई से उतरना चाहेंगे?</string>
     <string name="reader_daily_limit_reached">आज की सीमा पूरी हुई</string>
-    <string name="reader_quota_pro_used">आपने आज के 50 सवाल इस्तेमाल कर लिए हैं। आधी रात को रीसेट होंगे।</string>
+    <string name="reader_quota_pro_used">आपने आज के 50 सवाल इस्तेमाल कर लिए हैं। %1$s पर रीसेट होंगे।</string>
     <string name="reader_quota_free_used">आपने 5 मुफ़्त सवाल इस्तेमाल कर लिए हैं। रोज़ 50 के लिए Pro में अपग्रेड करें।</string>
     <string name="reader_selected_word">चुना गया शब्द</string>
     <string name="reader_selected_words">चुने गए शब्द</string>

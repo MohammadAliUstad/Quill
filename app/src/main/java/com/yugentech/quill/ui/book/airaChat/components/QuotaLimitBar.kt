@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yugentech.quill.R
+import com.yugentech.quill.domain.quotaResetTime
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 
 @Composable
@@ -70,7 +72,7 @@ fun QuotaLimitBar(
                 )
 
                 Text(
-                    text = if (isPro) stringResource(R.string.quota_pro_used) 
+                    text = if (isPro) stringResource(R.string.quota_pro_used, quotaResetTime(LocalContext.current)) 
                            else stringResource(R.string.quota_free_used),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
