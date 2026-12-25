@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.info.indexing.parent
 
+import com.yugentech.theme.glass.GlassScaffold
+import com.yugentech.theme.glass.GlassIconButton
 import com.yugentech.theme.layout.safeSidePadding
 import com.yugentech.theme.layout.AdaptiveLargeTopAppBar
 import androidx.compose.animation.AnimatedContent
@@ -20,9 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -56,7 +56,7 @@ fun IndexingQueueScreen(
     val queue by viewModel.queueState.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
-    Scaffold(
+    GlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             AdaptiveLargeTopAppBar(
@@ -74,7 +74,7 @@ fun IndexingQueueScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = {
+                    GlassIconButton(onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                         onBack()
                     }) {
@@ -88,10 +88,7 @@ fun IndexingQueueScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    top = paddingValues.calculateTopPadding(),
-                    bottom = paddingValues.calculateBottomPadding()
-                )
+                .padding(bottom = paddingValues.calculateBottomPadding())
         ) {
             // Nothing until the queue has loaded; then the grid, and when the last book is done
             // the grid fades out as the all-done state fades in (and back, if a new one starts)
@@ -116,10 +113,12 @@ fun IndexingQueueScreen(
             ) { state ->
                 when (state) {
                     QueueContent.Loading -> Box(Modifier.fillMaxSize())
-                    QueueContent.Empty -> EmptyQueueState()
+                    QueueContent.Empty -> Box(Modifier.padding(top = paddingValues.calculateTopPadding())) {
+                        EmptyQueueState()
+                    }
                     QueueContent.Books -> LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 110.dp),
-                        contentPadding = PaddingValues(start = safeSidePadding(), top = 16.dp, end = safeSidePadding(), bottom = 8.dp),
+                        contentPadding = PaddingValues(start = safeSidePadding(), top = paddingValues.calculateTopPadding() + 16.dp, end = safeSidePadding(), bottom = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier.fillMaxSize()

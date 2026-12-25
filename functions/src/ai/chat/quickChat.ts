@@ -1,10 +1,8 @@
-import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { defineSecret } from "firebase-functions/params";
+import { HttpsError } from "firebase-functions/v2/https";
+import { airaFunction } from "../../core/airaFunction";
 import { callGemini } from "../../core/gemini";
 import { SETTINGS } from "../../core/models";
 import { readerContextFrom, ReaderContext, spoilerRule } from "../prompts/aira";
-
-const geminiKey = defineSecret("GEMINI_API_KEY");
 
 // Added to every chip's prompt except the dictionary: the same ending and spoiler rules as chat.
 // The chips' own formats above stay exactly as they are; the app lays some of them out by line.
@@ -304,14 +302,10 @@ Keep it to 3-4 sentences. Plain text only.
 
 };
 
-export const quickChat = onCall(
-  { secrets: [geminiKey] },
-  async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Login required");
-    }
-
-    const { actionType, bookTitle, bookAuthor, context, query } = request.data;
+export const quickChat = airaFunction(
+  1,
+  async (data, geminiKey) => {
+    const { actionType, bookTitle, bookAuthor, context, query } = data;
 
     if (!actionType) {
       throw new HttpsError("invalid-argument", "Action type is required");
@@ -326,7 +320,7 @@ export const quickChat = onCall(
     const systemPrompt =
       actionType === "DEFINE_WORD"
         ? basePrompt
-        : `${basePrompt}\n\n${quickRules(readerContextFrom(request.data))}`;
+        : `${basePrompt}\n\n${quickRules(readerContextFrom(data))}`;
 
     const finalQueryText = `
       CONTEXT:
@@ -336,7 +330,7 @@ export const quickChat = onCall(
       ${query || "Process the context above based on your instructions."}
     `.trim();
 
-    const text = await callGemini(geminiKey.value(), {
+    const text = await callGemini(geminiKey, {
       ...SETTINGS.quickChat,
       contents: [{ role: "user", parts: [{ text: finalQueryText }] }],
       systemInstruction: systemPrompt,

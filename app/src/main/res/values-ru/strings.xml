@@ -345,10 +345,10 @@
     <string name="usage_today">Использовано сегодня</string>
     <string name="usage_count">Использовано запросов: %1$d из %2$d</string>
     <string name="usage_left">Осталось: %1$d</string>
-    <string name="usage_resets_midnight">Сброс в полночь</string>
+    <string name="usage_resets_at">Сброс в %1$s</string>
     <string name="usage_upgrade">%1$d в день с Pro</string>
     <string name="usage_button">Осталось запросов к Aira сегодня: %1$d. Показать использование</string>
-    <string name="quota_pro_used">Вы использовали все 50 запросов на сегодня. Сброс в полночь.</string>
+    <string name="quota_pro_used">Вы использовали все 50 запросов на сегодня. Сброс в %1$s.</string>
     <string name="quota_free_used">5 бесплатных запросов использованы. С Pro — 50 в день.</string>
     <string name="pro">Pro</string>
     <string name="reset_chat">Сбросить чат</string>
@@ -614,6 +614,7 @@
     <string name="feature_mistakes_body">Aira — это ИИ, поэтому её ответы не всегда точны.</string>
     <string name="billed_monthly">оплата раз в месяц</string>
     <string name="billed_annually">оплата раз в год</string>
+    <string name="offer_free_trial">Бесплатно: %1$s, затем %2$s</string>
     <string name="tier_basic">Базовый</string>
     <string name="tier_basic_subtitle">5 запросов в день</string>
     <string name="tier_basic_body">Все возможности Aira — 5 запросов в день. Лимит обновляется ежедневно.</string>

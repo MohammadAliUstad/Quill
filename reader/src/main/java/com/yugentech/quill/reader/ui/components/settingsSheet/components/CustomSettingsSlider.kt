@@ -1,5 +1,12 @@
 package com.yugentech.quill.reader.ui.components.settingsSheet.components
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -34,6 +41,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+
+private val TrackHeight = 46.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,7 +92,7 @@ fun CustomSettingsSlider(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { this.alpha = alpha }
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(bgColor)
             .padding(horizontal = horizontalPadding, vertical = 8.dp)
             .padding(top = 4.dp)
@@ -115,7 +124,6 @@ fun CustomSettingsSlider(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (leadingContent != null) leadingContent()
             Slider(
                 value = value,
                 onValueChange = { newValue ->
@@ -138,11 +146,45 @@ fun CustomSettingsSlider(
                 valueRange = valueRange,
                 steps = steps,
                 interactionSource = interactionSource,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = if (leadingContent != null || trailingContent != null) 8.dp else 0.dp)
+                // The filled part of the track is the handle
+                thumb = { Spacer(Modifier.size(1.dp)) },
+                track = { state ->
+                    val span = valueRange.endInclusive - valueRange.start
+                    val fraction = if (span > 0f) ((state.value - valueRange.start) / span).coerceIn(0f, 1f) else 0f
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(TrackHeight)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    ) {
+                        BoxWithConstraints(Modifier.fillMaxSize()) {
+                            Box(
+                                contentAlignment = Alignment.CenterEnd,
+                                modifier = Modifier
+                                    // Never less than a circle, so there's always something to hold
+                                    .width(TrackHeight + (maxWidth - TrackHeight) * fraction)
+                                    .fillMaxHeight()
+                                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                                    .padding(end = 14.dp)
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(width = 4.dp, height = 20.dp)
+                                        .background(MaterialTheme.colorScheme.onPrimaryContainer, CircleShape)
+                                )
+                            }
+                        }
+                        if (leadingContent != null) {
+                            Box(Modifier.align(Alignment.CenterStart).padding(start = 18.dp)) { leadingContent() }
+                        }
+                        if (trailingContent != null) {
+                            Box(Modifier.align(Alignment.CenterEnd).padding(end = 18.dp)) { trailingContent() }
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f)
             )
-            if (trailingContent != null) trailingContent()
         }
     }
 }

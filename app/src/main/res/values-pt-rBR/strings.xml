@@ -306,10 +306,10 @@
     <string name="usage_today">Uso de hoje</string>
     <string name="usage_count">%1$d de %2$d consultas usadas</string>
     <string name="usage_left">Restam %1$d</string>
-    <string name="usage_resets_midnight">Reinicia à meia-noite</string>
+    <string name="usage_resets_at">Reinicia às %1$s</string>
     <string name="usage_upgrade">Tenha %1$d por dia com o Pro</string>
     <string name="usage_button">Restam %1$d consultas da Aira hoje. Ver uso</string>
-    <string name="quota_pro_used">Você usou suas 50 consultas diárias. Elas renovam à meia-noite.</string>
+    <string name="quota_pro_used">Você usou suas 50 consultas diárias. Elas renovam às %1$s.</string>
     <string name="quota_free_used">Você usou suas 5 consultas grátis. Faça upgrade para ter 50 por dia.</string>
     <string name="pro">Pro</string>
     <string name="reset_chat">Reiniciar chat</string>
@@ -555,6 +555,7 @@
     <string name="feature_mistakes_body">A Aira é uma IA, então as respostas nem sempre são precisas.</string>
     <string name="billed_monthly">cobrado mensalmente</string>
     <string name="billed_annually">cobrado anualmente</string>
+    <string name="offer_free_trial">Grátis por %1$s, depois %2$s</string>
     <string name="tier_basic">Leitor básico</string>
     <string name="tier_basic_subtitle">5 consultas por dia</string>
     <string name="tier_basic_body">Tudo o que a Aira faz, com 5 consultas por dia. Seu limite é renovado diariamente.</string>

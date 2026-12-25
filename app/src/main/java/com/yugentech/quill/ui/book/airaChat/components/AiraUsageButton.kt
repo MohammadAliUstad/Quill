@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.book.airaChat.components
 
+import com.yugentech.theme.glass.GlassIconButton
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yugentech.quill.R
 import com.yugentech.quill.quota.model.QuotaLimits
+import com.yugentech.quill.domain.quotaResetTime
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Top bar button showing how many Aira queries are left today, as a ring with the count inside.
@@ -68,7 +70,7 @@ fun AiraUsageButton(
 
     Box {
         val buttonDescription = stringResource(R.string.usage_button, remaining)
-        IconButton(
+        GlassIconButton(
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                 expanded = true
@@ -152,7 +154,7 @@ fun AiraUsageButton(
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = stringResource(R.string.usage_resets_midnight),
+                            text = stringResource(R.string.usage_resets_at, quotaResetTime(LocalContext.current)),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -1,5 +1,5 @@
-import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { defineSecret } from "firebase-functions/params";
+import { HttpsError } from "firebase-functions/v2/https";
+import { airaFunction } from "../../core/airaFunction";
 import { callGemini } from "../../core/gemini";
 import { SETTINGS } from "../../core/models";
 import {
@@ -9,8 +9,6 @@ import {
   ReaderContext,
   readerContextFrom,
 } from "../prompts/aira";
-
-const geminiKey = defineSecret("GEMINI_API_KEY");
 
 // For intents whose passages can span "early suspicion" and "later reveal": a novel's mysteries
 // are usually resolved well after the event itself.
@@ -115,22 +113,18 @@ QUESTION:
 ${query}
 `.trim();
 
-export const bookChat = onCall(
-  { secrets: [geminiKey] },
-  async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Login required");
-    }
-
-    const { query, context, history, queryIntent, selectedText } = request.data;
+export const bookChat = airaFunction(
+  1,
+  async (data, geminiKey) => {
+    const { query, context, history, queryIntent, selectedText } = data;
 
     if (!query) {
       throw new HttpsError("invalid-argument", "Query is required");
     }
 
-    const ctx = readerContextFrom(request.data);
+    const ctx = readerContextFrom(data);
 
-    const text = await callGemini(geminiKey.value(), {
+    const text = await callGemini(geminiKey, {
       ...SETTINGS.bookChat,
       contents: [
         ...cleanHistory(history),

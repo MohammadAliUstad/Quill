@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.yugentech.quill.aira.repository.AiraChatRepository
 import com.yugentech.quill.reader.repository.book.ReaderBookRepository
 import com.yugentech.quill.aira.chat.quickChat.prompt.QuickPrompt
-import com.yugentech.quill.aira.chat.quickChat.prompt.quotaCost
 import com.yugentech.quill.aira.chat.quickChat.repository.QuickChatRepository
 import com.yugentech.quill.aira.response.AiraResponse
 import com.yugentech.quill.aira.util.AiraLog
@@ -36,7 +35,6 @@ class QuickViewModel(
     val uiState = _uiState.asStateFlow()
 
     private var activeJob: Job? = null
-    private val currentUserId: String? get() = authRepository.currentUser
 
     init {
         viewModelScope.launch {
@@ -68,15 +66,9 @@ class QuickViewModel(
         prepareForNewQuery()
 
         activeJob = viewModelScope.launch {
-            var hasConsumedQuota = false
             try {
                 airaChatRepository.ask(bookId, query).collect { response ->
-                    handleResponseStream(response) {
-                        if (!hasConsumedQuota) {
-                            hasConsumedQuota = true
-                            consumeQuota()
-                        }
-                    }
+                    handleResponseStream(response)
                 }
             } catch (e: Exception) {
                 if (e !is CancellationException) AiraLog.failure("PeekBar ask", e)
@@ -94,15 +86,9 @@ class QuickViewModel(
         prepareForNewQuery(isGeneratingImage = intent is QuickPrompt.VisualizeThis)
 
         activeJob = viewModelScope.launch {
-            var hasConsumedQuota = false
             try {
                 quickRepository.ask(bookId, intent).collect { response ->
-                    handleResponseStream(response) {
-                        if (!hasConsumedQuota) {
-                            hasConsumedQuota = true
-                            consumeQuota(amount = intent.quotaCost)
-                        }
-                    }
+                    handleResponseStream(response)
                 }
             } catch (e: Exception) {
                 if (e !is CancellationException) AiraLog.failure("PeekBar quick action ${intent.javaClass.simpleName}", e)
@@ -113,10 +99,9 @@ class QuickViewModel(
         }
     }
 
-    private fun handleResponseStream(response: AiraResponse, onFirstSuccess: () -> Unit) {
+    private fun handleResponseStream(response: AiraResponse) {
         when (response) {
             is AiraResponse.Success -> {
-                onFirstSuccess()
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -129,7 +114,6 @@ class QuickViewModel(
             }
 
             is AiraResponse.ImageSuccess -> {
-                onFirstSuccess()
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -174,12 +158,6 @@ class QuickViewModel(
             return false
         }
         return true
-    }
-
-    private fun consumeQuota(amount: Int = 1) {
-        currentUserId?.let { uid ->
-            viewModelScope.launch { quotaRepository.consumeQuery(uid, amount) }
-        }
     }
 
     fun stopGeneration() {

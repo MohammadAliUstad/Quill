@@ -44,7 +44,7 @@
     <string name="reader_greeting_3">कहानी के बारे में मुझसे कुछ भी पूछें!</string>
     <string name="reader_greeting_4">इस अध्याय में और गहराई से उतरना चाहेंगे?</string>
     <string name="reader_daily_limit_reached">आज की सीमा पूरी हुई</string>
-    <string name="reader_quota_pro_used">आपने आज के 50 सवाल इस्तेमाल कर लिए हैं। आधी रात को रीसेट होंगे।</string>
+    <string name="reader_quota_pro_used">आपने आज के 50 सवाल इस्तेमाल कर लिए हैं। %1$s पर रीसेट होंगे।</string>
     <string name="reader_quota_free_used">आपने 5 मुफ़्त सवाल इस्तेमाल कर लिए हैं। रोज़ 50 के लिए Pro में अपग्रेड करें।</string>
     <string name="reader_selected_word">चुना गया शब्द</string>
     <string name="reader_selected_words">चुने गए शब्द</string>
@@ -104,7 +104,6 @@
     <string name="reader_theme_paper">काग़ज़</string>
     <string name="reader_eink">ई-इंक</string>
     <string name="reader_paper_light">कमरे की रोशनी के अनुसार</string>
-    <string name="reader_paper_light_subtitle">पेज को उतना ही चमकीला रखता है जितना यहाँ काग़ज़ दिखता</string>
     <string name="reader_paper_match">असली काग़ज़ से मिलाएँ</string>
     <string name="reader_paper_match_body">जिस रोशनी में आप पढ़ते हैं, उसमें फ़ोन के पास एक सफ़ेद काग़ज़ रखें। स्लाइडर तब तक खिसकाएँ जब तक दोनों एक जैसे न दिखें।</string>
     <string name="reader_paper_brightness">चमक</string>

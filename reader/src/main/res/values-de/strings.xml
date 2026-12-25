@@ -44,7 +44,7 @@
     <string name="reader_greeting_3">Frag mich alles über die Geschichte!</string>
     <string name="reader_greeting_4">Möchtest du tiefer in dieses Kapitel eintauchen?</string>
     <string name="reader_daily_limit_reached">Tageslimit erreicht</string>
-    <string name="reader_quota_pro_used">Du hast deine 50 täglichen Anfragen genutzt. Zurücksetzung um Mitternacht.</string>
+    <string name="reader_quota_pro_used">Du hast deine 50 täglichen Anfragen genutzt. Zurücksetzung um %1$s.</string>
     <string name="reader_quota_free_used">Du hast deine 5 kostenlosen Anfragen genutzt. Wechsle zu Pro für 50 pro Tag.</string>
     <string name="reader_selected_word">Markiertes Wort</string>
     <string name="reader_selected_words">Markierte Wörter</string>
@@ -104,7 +104,6 @@
     <string name="reader_theme_paper">Papier</string>
     <string name="reader_eink">E-Ink</string>
     <string name="reader_paper_light">An Raumlicht anpassen</string>
-    <string name="reader_paper_light_subtitle">Hält die Seite so hell, wie Papier hier wäre</string>
     <string name="reader_paper_match">Mit echtem Papier abgleichen</string>
     <string name="reader_paper_match_body">Halte ein weißes Blatt Papier neben dein Smartphone, in dem Licht, in dem du liest. Bewege die Regler, bis beide gleich aussehen.</string>
     <string name="reader_paper_brightness">Helligkeit</string>

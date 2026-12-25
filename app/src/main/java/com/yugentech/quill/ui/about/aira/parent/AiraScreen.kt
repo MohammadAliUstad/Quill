@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.about.aira.parent
 
+import com.yugentech.theme.glass.GlassScaffold
+import com.yugentech.theme.glass.GlassIconButton
 import com.yugentech.theme.layout.topBarInsets
 import com.yugentech.theme.layout.readableSidePadding
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -20,9 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -38,7 +38,7 @@ import com.yugentech.quill.ui.about.aira.components.CapabilitiesCarousel
 import com.yugentech.quill.ui.about.aira.components.AiraNote
 import com.yugentech.quill.ui.about.aira.components.HeroSection
 import com.yugentech.quill.ui.about.aira.components.SectionLabel
-import com.yugentech.quill.ui.common.components.rememberSmoothScrimBrush
+import com.yugentech.theme.layout.rememberSmoothScrimBrush
 import com.yugentech.quill.R
 import androidx.compose.ui.res.stringResource
 
@@ -49,7 +49,7 @@ fun AiraAboutScreen(onBack: () -> Unit) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val surfaceColor = MaterialTheme.colorScheme.surface
 
-    Scaffold(
+    GlassScaffold(
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -67,7 +67,7 @@ fun AiraAboutScreen(onBack: () -> Unit) {
                 TopAppBar(
                     title = { },
                     navigationIcon = {
-                        IconButton(onClick = {
+                        GlassIconButton(onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                             onBack()
                         }) {

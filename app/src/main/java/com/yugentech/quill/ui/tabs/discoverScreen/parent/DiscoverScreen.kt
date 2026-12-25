@@ -1,5 +1,10 @@
 package com.yugentech.quill.ui.tabs.discoverScreen.parent
 
+import androidx.compose.foundation.shape.CircleShape
+import com.yugentech.theme.glass.rememberGlassSource
+import com.yugentech.theme.glass.glassTint
+import com.yugentech.theme.glass.glassSource
+import com.yugentech.theme.glass.glass
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -19,7 +24,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -32,7 +36,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -55,7 +58,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -68,7 +70,7 @@ import com.yugentech.quill.ui.common.books.BooksGrid
 import com.yugentech.quill.ui.common.components.NoSearchResults
 import com.yugentech.quill.ui.common.components.SearchStateLayout
 import com.yugentech.quill.ui.tabs.discoverScreen.components.AnimatedSearchIcon
-import com.yugentech.quill.ui.common.components.rememberSmoothScrimBrush
+import com.yugentech.theme.layout.rememberSmoothScrimBrush
 import com.yugentech.quill.ui.tabs.discoverScreen.components.SearchSuggestions
 import com.yugentech.quill.ui.tabs.discoverScreen.components.BookShelfRow
 import com.yugentech.quill.ui.common.components.BookShelfSkeleton
@@ -78,10 +80,6 @@ import com.yugentech.quill.ui.tabs.discoverScreen.components.HeroCarousel
 import com.yugentech.quill.ui.common.components.HeroCarouselSkeleton
 import com.yugentech.quill.ui.common.util.toCoverThumbnailUrl
 import com.yugentech.quill.ui.common.components.LibraryParallaxBackground
-import dev.chrisbanes.haze.HazeDefaults
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 import com.yugentech.quill.ui.common.util.getSubtitleForCategory
 import com.yugentech.quill.ui.common.util.getTitleForCategory
 import kotlinx.coroutines.delay
@@ -123,7 +121,8 @@ fun DiscoverScreen(
 
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
-    val hazeState = remember { HazeState() }
+    // The search bar is glass over the feed
+    val glass = rememberGlassSource()
 
     val listState = rememberLazyListState()
     val scrollAlpha by remember {
@@ -174,79 +173,80 @@ fun DiscoverScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // The parallax layer
-        if (parallaxCoverUrl != null) {
-            LibraryParallaxBackground(
-                coverUrl = parallaxCoverUrl?.toCoverThumbnailUrl(),
-                scrollOffset = parallaxScrollOffset,
-                headerHeight = withinWindowHeight(550.dp)
-            )
-        }
-
-        // The scrolling content
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .hazeSource(hazeState),
-            contentPadding = PaddingValues(
-                top = statusBarHeight + 80.dp,
-                // 16dp above the dock, as Sessions' tabs: 8 here plus the 8dp every section (the
-                // hero, each shelf) already ends with
-                bottom = contentPadding.calculateBottomPadding() + 8.dp
-            )
-        ) {
-            item(key = "hero_section") {
-                // Part of the first item rather than one of its own, so the parallax (which
-                // follows the first item's scroll) moves smoothly past it
-                if (uiState.isSourceDown) {
-                    DiscoverMaintenanceCard(
-                        backAfter = uiState.sourceBackAfter,
-                        modifier = Modifier.padding(sides).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                    )
-                }
-
-                // While the source is down nothing's on its way, so no skeleton waits for it
-                if (uiState.isFeedLoading && !uiState.isSourceDown) {
-                    HeroCarouselSkeleton(
-                        title = stringResource(R.string.new_releases),
-                        subtitle = stringResource(R.string.new_releases_subtitle),
-                        sidePadding = sides
-                    )
-                } else if (uiState.heroBooks.isNotEmpty()) {
-                    ShelfHeader(
-                        title = stringResource(R.string.new_releases),
-                        subtitle = stringResource(R.string.new_releases_subtitle),
-                        modifier = Modifier.padding(sides).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                    )
-
-                    HeroCarousel(
-                        books = uiState.heroBooks,
-                        onBookClick = onBookClick,
-                        onVisibleBooksChanged = { visibleHeroBooks = it },
-                        sidePadding = sides
-                    )
-                }
+        Box(modifier = Modifier.fillMaxSize().glassSource(glass)) {
+            // The parallax layer
+            if (parallaxCoverUrl != null) {
+                LibraryParallaxBackground(
+                    coverUrl = parallaxCoverUrl?.toCoverThumbnailUrl(),
+                    scrollOffset = parallaxScrollOffset,
+                    headerHeight = withinWindowHeight(550.dp)
+                )
             }
 
-            // Category rows
-            uiState.categoryRows.forEach { (categoryName, books) ->
-                item(key = categoryName) {
-                    if (books.isNotEmpty()) {
-                        BookShelfRow(
-                            title = getTitleForCategory(categoryName),
-                            subtitle = getSubtitleForCategory(categoryName),
-                            books = books,
+            // The scrolling content
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = statusBarHeight + 80.dp,
+                    // 16dp above the dock, as Sessions' tabs: 8 here plus the 8dp every section (the
+                    // hero, each shelf) already ends with
+                    bottom = contentPadding.calculateBottomPadding() + 8.dp
+                )
+            ) {
+                item(key = "hero_section") {
+                    // Part of the first item rather than one of its own, so the parallax (which
+                    // follows the first item's scroll) moves smoothly past it
+                    if (uiState.isSourceDown) {
+                        DiscoverMaintenanceCard(
+                            backAfter = uiState.sourceBackAfter,
+                            modifier = Modifier.padding(sides).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                        )
+                    }
+
+                    // While the source is down nothing's on its way, so no skeleton waits for it
+                    if (uiState.isFeedLoading && !uiState.isSourceDown) {
+                        HeroCarouselSkeleton(
+                            title = stringResource(R.string.new_releases),
+                            subtitle = stringResource(R.string.new_releases_subtitle),
+                            sidePadding = sides
+                        )
+                    } else if (uiState.heroBooks.isNotEmpty()) {
+                        ShelfHeader(
+                            title = stringResource(R.string.new_releases),
+                            subtitle = stringResource(R.string.new_releases_subtitle),
+                            modifier = Modifier.padding(sides).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                        )
+
+                        HeroCarousel(
+                            books = uiState.heroBooks,
                             onBookClick = onBookClick,
-                            onSeeAllClick = { onShelfClick(categoryName) },
+                            onVisibleBooksChanged = { visibleHeroBooks = it },
                             sidePadding = sides
                         )
-                    } else if (!uiState.isSourceDown) {
-                        BookShelfSkeleton(
-                            title = getTitleForCategory(categoryName),
-                            subtitle = getSubtitleForCategory(categoryName),
-                            sidePadding = sides
-                        )
+                    }
+                }
+
+                // Category rows
+                uiState.categoryRows.forEach { (categoryName, books) ->
+                    item(key = categoryName) {
+                        if (books.isNotEmpty()) {
+                            BookShelfRow(
+                                title = getTitleForCategory(categoryName),
+                                subtitle = getSubtitleForCategory(categoryName),
+                                books = books,
+                                onBookClick = onBookClick,
+                                onSeeAllClick = { onShelfClick(categoryName) },
+                                sidePadding = sides
+                            )
+                        } else if (!uiState.isSourceDown) {
+                            BookShelfSkeleton(
+                                title = getTitleForCategory(categoryName),
+                                subtitle = getSubtitleForCategory(categoryName),
+                                sidePadding = sides
+                            )
+                        }
                     }
                 }
             }
@@ -285,82 +285,75 @@ fun DiscoverScreen(
                     .background(rememberSmoothScrimBrush(surfaceColor))
             )
 
-            val animatedBorderColor by animateColorAsState(
-                targetValue = if (searchExpanded) {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0f)
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                },
-                label = "border_color"
-            )
-
-            val hazeAlpha by animateFloatAsState(
+            val glassAlpha by animateFloatAsState(
                 targetValue = if (searchExpanded) 0f else 1f,
-                label = "haze_alpha"
+                label = "glass_alpha"
             )
 
 
             SearchBar(
                 inputField = {
-                    SearchBarDefaults.InputField(
-                        query = searchText,
-                        onQueryChange = { query ->
-                            searchText = query
-                            if (query.isNotEmpty()) {
-                                viewModel.onSearchQuery(query)
-                            } else {
-                                viewModel.clearSearch()
-                            }
-                        },
-                        onSearch = { focusManager.clearFocus() },
-                        expanded = searchExpanded,
-                        onExpandedChange = { searchExpanded = it },
-                        placeholder = { Text(stringResource(R.string.search_titles_authors)) },
-                        leadingIcon = {
-                            IconButton(onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                if (searchExpanded) {
-                                    searchExpanded = false
-                                    searchText = ""
-                                    viewModel.clearSearch()
-                                    focusManager.clearFocus()
+                    Box {
+                        // Behind the field rather than on it, so that the glass can fade out as the
+                        // bar's own fill fades in, instead of vanishing on the first frame (which
+                        // left the field see-through for a moment: the flicker on tap).
+                        if (glassAlpha > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .graphicsLayer { alpha = glassAlpha }
+                                    .glass(
+                                        source = glass,
+                                        shape = CircleShape,
+                                        // Denser than the dock: there's text to read on it
+                                        tint = glassTint().copy(alpha = 0.66f),
+                                        blurRadius = 8.dp,
+                                        castShadow = false
+                                    )
+                            )
+                        }
+                        SearchBarDefaults.InputField(
+                            query = searchText,
+                            onQueryChange = { query ->
+                                searchText = query
+                                if (query.isNotEmpty()) {
+                                    viewModel.onSearchQuery(query)
                                 } else {
-                                    searchExpanded = true
+                                    viewModel.clearSearch()
                                 }
-                            }) {
-                                AnimatedSearchIcon(isSearchActive = searchExpanded)
-                            }
-                        },
-                        trailingIcon = {
-                            if (searchText.isNotEmpty()) {
+                            },
+                            onSearch = { focusManager.clearFocus() },
+                            expanded = searchExpanded,
+                            onExpandedChange = { searchExpanded = it },
+                            placeholder = { Text(stringResource(R.string.search_titles_authors)) },
+                            leadingIcon = {
                                 IconButton(onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                    searchText = ""
-                                    viewModel.clearSearch()
+                                    if (searchExpanded) {
+                                        searchExpanded = false
+                                        searchText = ""
+                                        viewModel.clearSearch()
+                                        focusManager.clearFocus()
+                                    } else {
+                                        searchExpanded = true
+                                    }
                                 }) {
-                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear))
+                                    AnimatedSearchIcon(isSearchActive = searchExpanded)
+                                }
+                            },
+                            trailingIcon = {
+                                if (searchText.isNotEmpty()) {
+                                    IconButton(onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                        searchText = ""
+                                        viewModel.clearSearch()
+                                    }) {
+                                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear))
+                                    }
                                 }
                             }
-                        },
-                        // The frosted backdrop fades out as the bar's own fill fades in, rather
-                        // than vanishing on the first frame (which left the field see-through
-                        // for a moment: the flicker on tap).
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(28.dp))
-                            .hazeEffect(
-                                state = hazeState,
-                                style = HazeDefaults.style(
-                                    backgroundColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f),
-                                    blurRadius = 20.dp,
-                                    noiseFactor = 0.05f
-                                )
-                            ) { alpha = hazeAlpha }
-                            .border(
-                                width = 1.dp,
-                                color = animatedBorderColor,
-                                shape = RoundedCornerShape(28.dp)
-                            )
-                    )
+                        )
+                    }
                 },
                 expanded = searchExpanded,
                 onExpandedChange = { isActive ->

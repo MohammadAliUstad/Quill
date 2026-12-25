@@ -44,7 +44,7 @@
     <string name="reader_greeting_3">Pergunte qualquer coisa sobre a história!</string>
     <string name="reader_greeting_4">Quer se aprofundar neste capítulo?</string>
     <string name="reader_daily_limit_reached">Limite diário atingido</string>
-    <string name="reader_quota_pro_used">Você usou suas 50 consultas diárias. Elas renovam à meia-noite.</string>
+    <string name="reader_quota_pro_used">Você usou suas 50 consultas diárias. Elas renovam às %1$s.</string>
     <string name="reader_quota_free_used">Você usou suas 5 consultas grátis. Faça upgrade para o Pro e tenha 50 por dia.</string>
     <string name="reader_selected_word">Palavra selecionada</string>
     <string name="reader_selected_words">Palavras selecionadas</string>
@@ -104,7 +104,6 @@
     <string name="reader_theme_paper">Papel</string>
     <string name="reader_eink">Tinta eletrônica</string>
     <string name="reader_paper_light">Acompanhar a luz do ambiente</string>
-    <string name="reader_paper_light_subtitle">Mantém a página tão clara quanto o papel ficaria aqui</string>
     <string name="reader_paper_match">Igualar ao papel de verdade</string>
     <string name="reader_paper_match_body">Coloque uma folha de papel branco ao lado do celular, na luz em que você lê. Mova os controles até os dois ficarem iguais.</string>
     <string name="reader_paper_brightness">Brilho</string>

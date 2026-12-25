@@ -1,9 +1,7 @@
-import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { defineSecret } from "firebase-functions/params";
+import { HttpsError } from "firebase-functions/v2/https";
+import { airaFunction } from "../../core/airaFunction";
 import { GoogleGenAI, Modality } from "@google/genai";
 import { contentBlockedError } from "../../core/gemini";
-
-const geminiKey = defineSecret("GEMINI_API_KEY");
 
 const IMAGE_MODEL = "gemini-2.5-flash-image";
 
@@ -17,14 +15,11 @@ const IMAGE_BLOCK_REASONS = new Set<string>([
   "IMAGE_PROHIBITED_CONTENT",
 ]);
 
-export const visualizeScene = onCall(
-  { secrets: [geminiKey] },
-  async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Login required");
-    }
-
-    const { bookTitle, bookAuthor, passage } = request.data;
+/** Costs 3 queries: a picture is far more expensive to make than an answer. */
+export const visualizeScene = airaFunction(
+  3,
+  async (data, geminiKey) => {
+    const { bookTitle, bookAuthor, passage } = data;
 
     if (!passage || typeof passage !== "string" || !passage.trim()) {
       throw new HttpsError("invalid-argument", "passage is required");
@@ -57,7 +52,7 @@ ${passage}
 """
 `.trim();
 
-    const ai = new GoogleGenAI({ apiKey: geminiKey.value() });
+    const ai = new GoogleGenAI({ apiKey: geminiKey });
 
     try {
       const response = await ai.models.generateContent({
@@ -128,5 +123,7 @@ ${passage}
         `Image generation failed: ${error.message || "Unknown SDK error"}`
       );
     }
-  }
+  },
+  // Pictures take longer than text: as long as the app waits for one
+  { timeoutSeconds: 120 }
 );

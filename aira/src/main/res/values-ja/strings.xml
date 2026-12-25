@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="airachat_limit">無料の上限に達しました。Quill Pro にアップグレードしてください。</string>
+    <string name="airachat_limit">今日の質問回数をすべて使いました。</string>
+    <string name="airachat_busy">Airaは現在混み合っています。しばらくしてからもう一度お試しください。</string>
     <string name="airachat_error">問題が発生しました。もう一度お試しください。</string>
     <string name="airachat_book_not_found">本が見つかりません。</string>
     <string name="airachat_no_chapter_content">この章の内容が見つかりません。</string>

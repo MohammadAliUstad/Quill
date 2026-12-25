@@ -49,5 +49,8 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.runtime)
     implementation(libs.androidx.material3)
+    // Part of the glass helpers' API (com.yugentech.theme.glass)
+    api(libs.haze)
+    implementation(libs.backdrop)
     implementation(libs.timber)
 }

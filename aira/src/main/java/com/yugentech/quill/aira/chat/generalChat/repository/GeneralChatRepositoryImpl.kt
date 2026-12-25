@@ -43,9 +43,7 @@ class GeneralChatRepositoryImpl(
             AiraLog.failure("GeneralChat", e)
             val errorMsg = when {
                 AiraErrors.isContentBlocked(e) -> AiraStrings.get(R.string.airachat_blocked)
-                e.message?.contains("resource-exhausted") == true ->
-                    AiraStrings.get(R.string.airachat_limit)
-                else -> AiraStrings.get(R.string.airachat_error)
+                else -> AiraErrors.limitMessage(e) ?: AiraStrings.get(R.string.airachat_error)
             }
             emit(AiraResponse.Error(errorMsg))
         }

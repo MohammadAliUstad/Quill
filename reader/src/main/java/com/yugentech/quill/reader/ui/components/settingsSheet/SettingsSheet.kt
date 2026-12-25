@@ -1,5 +1,22 @@
 package com.yugentech.quill.reader.ui.components.settingsSheet
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.foundation.layout.IntrinsicSize
+import com.yugentech.quill.reader.ui.common.GOOGLE_SANS_ASSET
+import com.yugentech.quill.reader.ui.common.GARAMOND_ASSET
+import com.yugentech.quill.reader.ui.common.GOUDY_ASSET
+import com.yugentech.quill.reader.ui.common.LITERATA_ASSET
+import com.yugentech.quill.reader.ui.common.rememberBookFont
+import com.yugentech.quill.reader.ui.components.settingsSheet.components.FontCard
+import com.yugentech.quill.reader.ui.components.settingsSheet.components.ToggleTile
+import com.yugentech.quill.reader.ui.components.settingsSheet.components.PillChoice
 import androidx.compose.animation.animateColorAsState
 import com.yugentech.theme.SheetTheme
 import androidx.compose.animation.core.animateDpAsState
@@ -31,6 +48,7 @@ import androidx.compose.material.icons.automirrored.filled.FormatAlignRight
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.FormatAlignCenter
 import androidx.compose.material.icons.filled.FormatAlignJustify
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
@@ -40,11 +58,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -61,6 +75,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yugentech.quill.reader.settings.model.PaperSettings
@@ -68,9 +83,7 @@ import com.yugentech.quill.reader.settings.model.ReaderSettings
 import com.yugentech.quill.reader.ui.components.paper.PaperShader
 import com.yugentech.quill.reader.ui.components.engine.ReaderDefaults
 import com.yugentech.quill.reader.ui.components.settingsSheet.components.CustomSettingsSlider
-import com.yugentech.quill.reader.ui.components.settingsSheet.components.FontChip
 import com.yugentech.quill.reader.ui.components.settingsSheet.components.SectionLabel
-import com.yugentech.quill.reader.ui.common.components.SettingsSwitchItem
 import com.yugentech.quill.reader.ui.components.settingsSheet.components.ThemeOption
 import com.yugentech.quill.reader.ui.components.settingsSheet.components.ThemePreset
 import com.yugentech.theme.tokens.spacing
@@ -104,11 +117,11 @@ fun SettingsSheet(
     val epub = preferences.epub
     val fontOptions = remember {
         listOf(
-            "Literata" to ReaderDefaults.FONT_LITERATA,
-            "Goudy" to ReaderDefaults.FONT_GOUDY,
-            "Garamond" to ReaderDefaults.FONT_GARAMOND,
-            "Google Sans" to ReaderDefaults.FONT_GOOGLE_SANS,
-            "Serif" to ReaderDefaults.FONT_SERIF
+            Triple("Literata", ReaderDefaults.FONT_LITERATA, LITERATA_ASSET),
+            Triple("Goudy", ReaderDefaults.FONT_GOUDY, GOUDY_ASSET),
+            Triple("Garamond", ReaderDefaults.FONT_GARAMOND, GARAMOND_ASSET),
+            Triple("Google Sans", ReaderDefaults.FONT_GOOGLE_SANS, GOOGLE_SANS_ASSET),
+            Triple("Serif", ReaderDefaults.FONT_SERIF, null)
         )
     }
 
@@ -172,9 +185,10 @@ fun SettingsSheet(
     }
 
     val sheetState = rememberModalBottomSheetState()
+    val scope = rememberCoroutineScope()
 
     val cornerRadius by animateDpAsState(
-        targetValue = if (sheetState.targetValue == SheetValue.Expanded) 0.dp else 28.dp,
+        targetValue = if (sheetState.targetValue == SheetValue.Expanded) 0.dp else 36.dp,
         label = "sheetCornerRadius"
     )
 
@@ -216,19 +230,30 @@ fun SettingsSheet(
                     verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
                     item {
-                        Column(modifier = Modifier.graphicsLayer { alpha = nonSliderAlpha }) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.graphicsLayer { alpha = nonSliderAlpha }
+                        ) {
                             Text(
                                 text = stringResource(R.string.reader_display_settings),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = stringResource(R.string.reader_display_settings_subtitle),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            FilledIconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+                                },
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.reader_dismiss))
+                            }
                         }
                     }
 
@@ -236,43 +261,23 @@ fun SettingsSheet(
                     item {
                         Column(modifier = Modifier.graphicsLayer { alpha = nonSliderAlpha }) {
                             SectionLabel(text = stringResource(R.string.reader_reading_mode))
-                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                                val isScroll = epub.scroll ?: false
-                                val isRealistic = !isScroll && preferences.realisticPages
-                                // Without the check mark: with three modes, the longer names need the room
-                                SegmentedButton(
-                                    selected = !isScroll && !isRealistic,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                        onRealisticPagesChange(false)
-                                        onPreferencesChange(epub.copy(scroll = false))
-                                    },
-                                    icon = {},
-                                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3)
-                                ) {
-                                    // On paper, pages don't slide: they change all at once
-                                    val paged = if (preferences.paper.enabled) R.string.reader_eink else R.string.reader_paged
-                                    Text(stringResource(paged), maxLines = 1)
+                            val isScroll = epub.scroll ?: false
+                            // On paper, pages don't slide: they change all at once
+                            val paged = if (preferences.paper.enabled) R.string.reader_eink else R.string.reader_paged
+                            val modes = listOf(paged, R.string.reader_realistic, R.string.reader_scroll)
+                            PillChoice(
+                                count = modes.size,
+                                selectedIndex = if (isScroll) 2 else if (preferences.realisticPages) 1 else 0,
+                                onSelect = { index ->
+                                    if (index != 2) onRealisticPagesChange(index == 1)
+                                    onPreferencesChange(epub.copy(scroll = index == 2))
                                 }
-                                SegmentedButton(
-                                    selected = isRealistic,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                        onRealisticPagesChange(true)
-                                        onPreferencesChange(epub.copy(scroll = false))
-                                    },
-                                    icon = {},
-                                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3)
-                                ) { Text(stringResource(R.string.reader_realistic), maxLines = 1) }
-                                SegmentedButton(
-                                    selected = isScroll,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                        onPreferencesChange(epub.copy(scroll = true))
-                                    },
-                                    icon = {},
-                                    shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3)
-                                ) { Text(stringResource(R.string.reader_scroll), maxLines = 1) }
+                            ) { index ->
+                                Text(
+                                    text = stringResource(modes[index]),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1
+                                )
                             }
                         }
                     }
@@ -282,7 +287,7 @@ fun SettingsSheet(
                             SectionLabel(text = stringResource(R.string.reader_theme))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 themePresets.forEach { preset ->
                                     val isSelected = !preferences.paper.enabled &&
@@ -293,6 +298,7 @@ fun SettingsSheet(
                                     ThemeOption(
                                         modifier = Modifier.weight(1f),
                                         color = preset.displayColor,
+                                        textColor = Color(preset.textColorInt ?: 0xFF2B2B2B.toInt()),
                                         label = stringResource(preset.name),
                                         isSelected = isSelected,
                                         useLightBorder = preset.isDarkBorder,
@@ -317,6 +323,7 @@ fun SettingsSheet(
                                 ThemeOption(
                                     modifier = Modifier.weight(1f),
                                     color = Color(PaperShader.PAPER),
+                                    textColor = Color(PaperShader.INK),
                                     label = stringResource(R.string.reader_theme_paper),
                                     isSelected = preferences.paper.enabled,
                                     useLightBorder = false,
@@ -333,25 +340,32 @@ fun SettingsSheet(
 
                     if (preferences.paper.enabled) {
                         item {
-                            Column(
-                                modifier = Modifier.graphicsLayer { alpha = nonSliderAlpha },
-                                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xxs)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .height(IntrinsicSize.Max)
+                                    .graphicsLayer { alpha = nonSliderAlpha }
                             ) {
-                                SettingsSwitchItem(
+                                ToggleTile(
                                     title = stringResource(R.string.reader_paper_light),
-                                    subtitle = stringResource(R.string.reader_paper_light_subtitle),
+                                    icon = Icons.Default.LightMode,
                                     checked = preferences.paper.followsLight,
-                                    onCheckedChange = {
-                                        onPaperChange(preferences.paper.copy(followsLight = it))
-                                    }
+                                    onCheckedChange = { onPaperChange(preferences.paper.copy(followsLight = it)) },
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
                                 )
-                                OutlinedButton(
-                                    modifier = Modifier.fillMaxWidth(),
+                                FilledTonalButton(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                         onMatchPaper()
-                                    }
-                                ) { Text(stringResource(R.string.reader_paper_match), maxLines = 1) }
+                                    },
+                                    shape = RoundedCornerShape(28.dp),
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.reader_paper_match),
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
                         }
                     }
@@ -361,14 +375,14 @@ fun SettingsSheet(
                             SectionLabel(text = stringResource(R.string.reader_font_family))
                             LazyRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                items(fontOptions) { (label, font) ->
-                                    FontChip(
+                                items(fontOptions) { (label, font, asset) ->
+                                    FontCard(
                                         label = label,
-                                        currentPrefs = epub,
-                                        targetFont = font,
-                                        onChange = onPreferencesChange
+                                        fontFamily = if (asset != null) rememberBookFont(asset) else FontFamily.Serif,
+                                        isSelected = epub.fontFamily == font,
+                                        onClick = { onPreferencesChange(epub.copy(fontFamily = font)) }
                                     )
                                 }
                             }
@@ -378,44 +392,16 @@ fun SettingsSheet(
                     item {
                         Column(modifier = Modifier.graphicsLayer { alpha = nonSliderAlpha }) {
                             SectionLabel(stringResource(R.string.reader_alignment))
-                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                                val currentAlign = epub.textAlign ?: R2TextAlign.START
-
-                                SegmentedButton(
-                                    selected = currentAlign == R2TextAlign.LEFT || currentAlign == R2TextAlign.START,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                        onPreferencesChange(epub.copy(textAlign = R2TextAlign.LEFT))
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 4)
-                                ) { Icon(Icons.AutoMirrored.Filled.FormatAlignLeft, stringResource(R.string.reader_align_left)) }
-
-                                SegmentedButton(
-                                    selected = currentAlign == R2TextAlign.CENTER,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                        onPreferencesChange(epub.copy(textAlign = R2TextAlign.CENTER))
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 4)
-                                ) { Icon(Icons.Default.FormatAlignCenter, stringResource(R.string.reader_align_center)) }
-
-                                SegmentedButton(
-                                    selected = currentAlign == R2TextAlign.JUSTIFY,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                        onPreferencesChange(epub.copy(textAlign = R2TextAlign.JUSTIFY))
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(index = 2, count = 4)
-                                ) { Icon(Icons.Default.FormatAlignJustify, stringResource(R.string.reader_align_justified)) }
-
-                                SegmentedButton(
-                                    selected = currentAlign == R2TextAlign.RIGHT,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                        onPreferencesChange(epub.copy(textAlign = R2TextAlign.RIGHT))
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(index = 3, count = 4)
-                                ) { Icon(Icons.AutoMirrored.Filled.FormatAlignRight, stringResource(R.string.reader_align_right)) }
+                            val currentAlign = when (val align = epub.textAlign) {
+                                null, R2TextAlign.START -> R2TextAlign.LEFT
+                                else -> align
+                            }
+                            PillChoice(
+                                count = alignments.size,
+                                selectedIndex = alignments.indexOfFirst { it.align == currentAlign },
+                                onSelect = { onPreferencesChange(epub.copy(textAlign = alignments[it].align)) }
+                            ) { index ->
+                                Icon(alignments[index].icon, stringResource(alignments[index].label))
                             }
                         }
                     }
@@ -531,21 +517,25 @@ fun SettingsSheet(
                         ) {
                             SectionLabel(stringResource(R.string.reader_system_advanced))
 
-                            SettingsSwitchItem(
-                                title = stringResource(R.string.reader_night_light),
-                                subtitle = stringResource(R.string.reader_night_light_subtitle),
-                                checked = preferences.nightLight,
-                                checkedIcon = Icons.Default.Nightlight,
-                                onCheckedChange = onNightLightChange
-                            )
-
-                            SettingsSwitchItem(
-                                title = stringResource(R.string.reader_volume_navigation),
-                                subtitle = stringResource(R.string.reader_volume_navigation_subtitle),
-                                checked = preferences.volumeNavigation,
-                                checkedIcon = Icons.AutoMirrored.Filled.VolumeUp,
-                                onCheckedChange = onVolumeNavigationChange
-                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.height(IntrinsicSize.Max)
+                            ) {
+                                ToggleTile(
+                                    title = stringResource(R.string.reader_night_light),
+                                    icon = Icons.Default.Nightlight,
+                                    checked = preferences.nightLight,
+                                    onCheckedChange = onNightLightChange,
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                )
+                                ToggleTile(
+                                    title = stringResource(R.string.reader_volume_navigation),
+                                    icon = Icons.AutoMirrored.Filled.VolumeUp,
+                                    checked = preferences.volumeNavigation,
+                                    onCheckedChange = onVolumeNavigationChange,
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                )
+                            }
                         }
                     }
 
@@ -556,7 +546,7 @@ fun SettingsSheet(
                                 .graphicsLayer { alpha = nonSliderAlpha },
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Button(
+                            FilledTonalButton(
                                 modifier = Modifier.fillMaxWidth().height(56.dp),
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
@@ -607,3 +597,14 @@ fun SettingsSheet(
         )
     }
 }
+
+@OptIn(ExperimentalReadiumApi::class)
+private class AlignmentOption(val align: R2TextAlign, val icon: ImageVector, val label: Int)
+
+@OptIn(ExperimentalReadiumApi::class)
+private val alignments = listOf(
+    AlignmentOption(R2TextAlign.LEFT, Icons.AutoMirrored.Filled.FormatAlignLeft, R.string.reader_align_left),
+    AlignmentOption(R2TextAlign.CENTER, Icons.Default.FormatAlignCenter, R.string.reader_align_center),
+    AlignmentOption(R2TextAlign.JUSTIFY, Icons.Default.FormatAlignJustify, R.string.reader_align_justified),
+    AlignmentOption(R2TextAlign.RIGHT, Icons.AutoMirrored.Filled.FormatAlignRight, R.string.reader_align_right)
+)

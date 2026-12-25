@@ -43,7 +43,7 @@
     <string name="reader_greeting_3">Ask me anything about the story!</string>
     <string name="reader_greeting_4">Want to dive deeper into this chapter?</string>
     <string name="reader_daily_limit_reached">Daily limit reached</string>
-    <string name="reader_quota_pro_used">You\'ve used your 50 daily queries. Resets at midnight.</string>
+    <string name="reader_quota_pro_used">You\'ve used your 50 daily queries. Resets at %1$s.</string>
     <string name="reader_quota_free_used">You\'ve used your 5 free queries. Upgrade to Pro for 50/day.</string>
     <string name="reader_selected_word">Selected word</string>
     <string name="reader_selected_words">Selected words</string>
@@ -107,7 +107,6 @@
     <string name="reader_theme_paper">Paper</string>
     <string name="reader_eink">E-ink</string>
     <string name="reader_paper_light">Match the Room\'s Light</string>
-    <string name="reader_paper_light_subtitle">Keeps the page as bright as paper would be here</string>
     <string name="reader_paper_match">Match to Real Paper</string>
     <string name="reader_paper_match_body">Hold a sheet of white paper beside your phone, in the light you read in. Move the sliders until the two look the same.</string>
     <string name="reader_paper_brightness">Brightness</string>

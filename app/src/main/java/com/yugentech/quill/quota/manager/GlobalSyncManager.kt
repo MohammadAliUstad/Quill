@@ -3,7 +3,6 @@ package com.yugentech.quill.quota.manager
 import com.yugentech.quill.bookDetails.repository.BookDetailsRepository
 import com.yugentech.quill.domain.AuthRepository
 import com.yugentech.quill.domain.BillingRepository
-import com.yugentech.quill.domain.QuotaRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -12,16 +11,12 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
- * Sets billing and Aira's quota up for whoever is signed in, for as long as the app runs.
- *
- * Google Play alone says who has Pro (see BillingRepository.isPro); nothing here saves it. This
- * tells billing which account is signed in, asks Play what it owns, loads the account's query
- * count, and queues any downloaded book whose index for Aira isn't finished. Every account's
- * books are indexed, Pro or not.
+ * Sets billing up for whoever is signed in, for as long as the app runs: tells it which account
+ * that is and asks Play what it owns. Also queues any downloaded book whose index for Aira isn't
+ * finished. Every account's books are indexed, Pro or not.
  */
 class GlobalSyncManager(
     private val authRepository: AuthRepository,
-    private val quotaRepository: QuotaRepository,
     private val billingRepository: BillingRepository,
     private val bookRepository: BookDetailsRepository
 ) {
@@ -36,20 +31,19 @@ class GlobalSyncManager(
 
             // collectLatest: everything below stops when the account changes
             authRepository.authState.collectLatest { user ->
-                // A guest has no account for Pro or Aira's quota to belong to: neither is used
+                // A guest has no account for Pro to belong to
                 if (user == null || user.isGuest) {
                     billingRepository.setUserId(null)
                     return@collectLatest
                 }
                 val userId = user.uid
 
-                // From here isPro is this account's: Play's last answer for it, until Play answers again
+                // From here isPro is this account's: the last known, until the server's answer is in
                 billingRepository.setUserId(userId)
                 billingRepository.startConnection()
 
                 coroutineScope {
                     launch { billingRepository.refreshPurchases() }
-                    launch { quotaRepository.loadQuota(userId) }
                     // Books whose indexing failed or was cut short (the app closed, the phone
                     // restarted) get queued again, so they don't stay unready for Aira
                     launch { bookRepository.indexUnfinishedBooks() }

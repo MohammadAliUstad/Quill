@@ -1,5 +1,9 @@
 package com.yugentech.quill.ui.common.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import com.yugentech.theme.glass.LocalGlassSource
+import com.yugentech.theme.glass.glass
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -41,6 +45,9 @@ import com.yugentech.quill.R
 import com.yugentech.theme.WindSongFont
 import kotlinx.coroutines.delay
 
+/** Material's own shape for an extended button. */
+private val AiraFabShape = RoundedCornerShape(16.dp)
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FloatingActionButton(
@@ -72,11 +79,18 @@ fun FloatingActionButton(
     ) {
         FloatingActionButton(
             onClick = onClick,
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             elevation = FloatingActionButtonDefaults.elevation(0.dp),
-            shape = FloatingActionButtonDefaults.extendedFabShape,
-            modifier = Modifier.height(76.dp)
+            shape = AiraFabShape,
+            modifier = Modifier
+                .height(76.dp)
+                .glass(
+                    source = LocalGlassSource.current,
+                    shape = AiraFabShape,
+                    tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                    refractionHeight = 16.dp
+                )
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

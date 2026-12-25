@@ -53,8 +53,8 @@ fun UnsubscribedContent(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = paddingValues.calculateTopPadding(), bottom = paddingValues.calculateBottomPadding()),
-        contentPadding = PaddingValues(start = sidePadding, top = 8.dp, end = sidePadding, bottom = 16.dp),
+            .padding(bottom = paddingValues.calculateBottomPadding()),
+        contentPadding = PaddingValues(start = sidePadding, top = paddingValues.calculateTopPadding() + 8.dp, end = sidePadding, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         if (isTwoPane) {

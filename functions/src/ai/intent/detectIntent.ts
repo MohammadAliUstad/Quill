@@ -1,9 +1,7 @@
-import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { defineSecret } from "firebase-functions/params";
+import { HttpsError } from "firebase-functions/v2/https";
+import { airaFunction } from "../../core/airaFunction";
 import { callGemini } from "../../core/gemini";
 import { SETTINGS } from "../../core/models";
-
-const geminiKey = defineSecret("GEMINI_API_KEY");
 
 /** Keeps the previous answer short in the router's prompt: it's there only to resolve references. */
 const MAX_LAST_ANSWER_CHARS = 1200;
@@ -126,15 +124,12 @@ If RAG is not required:
 Question: ${query}
 `.trim();
 
-export const detectIntent = onCall(
-  { secrets: [geminiKey] },
-  async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Login required");
-    }
-
+/** Costs nothing: it only prepares a question that bookChat or generalChat then answers. */
+export const detectIntent = airaFunction(
+  0,
+  async (data, geminiKey) => {
     // lastQuestion and lastAnswer come only from newer apps
-    const { query, bookTitle, bookAuthor, selectedText, lastQuestion, lastAnswer } = request.data;
+    const { query, bookTitle, bookAuthor, selectedText, lastQuestion, lastAnswer } = data;
 
     if (!query) {
       throw new HttpsError("invalid-argument", "Query is required");
@@ -149,7 +144,7 @@ export const detectIntent = onCall(
       typeof lastAnswer === "string" && lastAnswer.trim() ? lastAnswer.trim() : undefined
     );
 
-    const text = await callGemini(geminiKey.value(), {
+    const text = await callGemini(geminiKey, {
       ...SETTINGS.detectIntent,
       contents: [{ role: "user", parts: [{ text: routerPrompt }] }],
       json: true,

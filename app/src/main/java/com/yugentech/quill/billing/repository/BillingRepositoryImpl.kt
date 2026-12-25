@@ -27,6 +27,8 @@ class BillingRepositoryImpl(
     override fun launchTipFlow(activity: Activity, productId: String) =
         service.launchTipFlow(activity, productId)
 
+    override fun showPaymentMessages(activity: Activity) = service.showPaymentMessages(activity)
+
     override suspend fun refreshPurchases(): Boolean? = service.refreshPurchases()
 
     override suspend fun restorePurchases(userId: String): Boolean? =

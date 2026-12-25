@@ -16,6 +16,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.android.billingclient.api.ProductDetails
 import com.yugentech.quill.billing.model.recurringPrice
+import com.yugentech.quill.billing.model.trialLength
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextAlign
 import com.yugentech.quill.ui.access.subscriptions.parent.PlanOption
 import com.yugentech.quill.R
 import androidx.compose.ui.res.stringResource
@@ -29,6 +32,10 @@ fun PriceCard(
     val formattedPrice = remember(product, selectedPlan.basePlanId) {
         // The renewal price, not a trial's or an introductory one
         product?.recurringPrice(selectedPlan.basePlanId)
+    }
+    val locale = LocalConfiguration.current.locales[0]
+    val trialLength = remember(product, selectedPlan.basePlanId, locale) {
+        product?.trialLength(selectedPlan.basePlanId, locale)
     }
 
     Card(
@@ -57,6 +64,15 @@ fun PriceCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
             )
+
+            if (trialLength != null && formattedPrice != null) {
+                Text(
+                    text = stringResource(R.string.offer_free_trial, trialLength, formattedPrice),
+                    style = MaterialTheme.typography.titleSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+            }
         }
     }
 }

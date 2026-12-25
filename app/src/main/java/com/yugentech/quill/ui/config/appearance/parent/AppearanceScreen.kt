@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.config.appearance.parent
 
+import com.yugentech.theme.glass.GlassScaffold
+import com.yugentech.theme.glass.GlassIconButton
 import androidx.compose.foundation.layout.Row
 import com.yugentech.theme.layout.isTwoPane
 import com.yugentech.theme.layout.TwoPaneMaxWidth
@@ -22,9 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -50,7 +50,7 @@ fun AppearanceScreen(
     val haptic = LocalHapticFeedback.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
-    Scaffold(
+    GlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             AdaptiveLargeTopAppBar(
@@ -65,7 +65,7 @@ fun AppearanceScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = {
+                    GlassIconButton(onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                         onNavigateBack()
                     }) {
@@ -95,10 +95,9 @@ fun AppearanceScreen(
         )
 
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = scaffoldPadding.calculateTopPadding()),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
+                top = scaffoldPadding.calculateTopPadding(),
                 bottom = navBarPadding.calculateBottomPadding() + 8.dp,
                 start = sidePadding,
                 end = sidePadding

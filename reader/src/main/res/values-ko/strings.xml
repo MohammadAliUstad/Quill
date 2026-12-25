@@ -44,7 +44,7 @@
     <string name="reader_greeting_3">이야기에 대해 무엇이든 물어보세요!</string>
     <string name="reader_greeting_4">이 장을 더 깊이 살펴볼까요?</string>
     <string name="reader_daily_limit_reached">일일 한도 도달</string>
-    <string name="reader_quota_pro_used">오늘의 질문 50회를 모두 사용했습니다. 자정에 초기화됩니다.</string>
+    <string name="reader_quota_pro_used">오늘의 질문 50회를 모두 사용했습니다. %1$s에 초기화됩니다.</string>
     <string name="reader_quota_free_used">무료 질문 5회를 모두 사용했습니다. Pro로 업그레이드하면 하루 50회를 쓸 수 있어요.</string>
     <string name="reader_selected_word">선택한 단어</string>
     <string name="reader_selected_words">선택한 단어들</string>
@@ -104,7 +104,6 @@
     <string name="reader_theme_paper">종이</string>
     <string name="reader_eink">전자 잉크</string>
     <string name="reader_paper_light">방의 밝기에 맞추기</string>
-    <string name="reader_paper_light_subtitle">페이지를 이곳에 놓인 종이만큼 밝게 유지합니다</string>
     <string name="reader_paper_match">실제 종이와 맞추기</string>
     <string name="reader_paper_match_body">평소 책을 읽는 조명 아래에서 흰 종이를 휴대폰 옆에 두세요. 둘이 똑같아 보일 때까지 슬라이더를 움직이세요.</string>
     <string name="reader_paper_brightness">밝기</string>

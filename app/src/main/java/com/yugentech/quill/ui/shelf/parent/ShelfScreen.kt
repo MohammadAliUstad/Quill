@@ -1,5 +1,7 @@
 package com.yugentech.quill.ui.shelf.parent
 
+import com.yugentech.theme.glass.GlassScaffold
+import com.yugentech.theme.glass.GlassIconButton
 import com.yugentech.theme.layout.safeSidePadding
 import com.yugentech.theme.layout.topBarInsets
 import androidx.compose.foundation.background
@@ -14,9 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -39,7 +39,7 @@ import com.yugentech.quill.sources.discover.viewmodel.NEW_ARRIVALS
 import com.yugentech.quill.sources.discover.viewmodel.ShelfNavigationEvent
 import com.yugentech.quill.sources.discover.viewmodel.ShelfViewModel
 import com.yugentech.quill.ui.common.util.ObserveAsEvents
-import com.yugentech.quill.ui.common.components.rememberSmoothScrimBrush
+import com.yugentech.theme.layout.rememberSmoothScrimBrush
 import com.yugentech.quill.ui.common.books.BooksGrid
 import com.yugentech.quill.ui.common.books.STANDARD_MIN_CELL
 import com.yugentech.quill.ui.shelf.components.SourceContentHost
@@ -71,7 +71,7 @@ fun ShelfScreen(
     val surfaceColor = MaterialTheme.colorScheme.surface
     val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp
 
-    Scaffold(
+    GlassScaffold(
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -102,7 +102,7 @@ fun ShelfScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = {
+                        GlassIconButton(onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                             onBackClick()
                         }) {

@@ -306,10 +306,10 @@
     <string name="usage_today">오늘 사용량</string>
     <string name="usage_count">%2$d회 중 %1$d회 사용</string>
     <string name="usage_left">%1$d회 남음</string>
-    <string name="usage_resets_midnight">자정에 초기화</string>
+    <string name="usage_resets_at">%1$s에 초기화</string>
     <string name="usage_upgrade">Pro로 하루 %1$d회</string>
     <string name="usage_button">오늘 Aira 질문 %1$d회 남음. 사용량 보기</string>
-    <string name="quota_pro_used">오늘의 질문 50회를 모두 사용했습니다. 자정에 초기화됩니다.</string>
+    <string name="quota_pro_used">오늘의 질문 50회를 모두 사용했습니다. %1$s에 초기화됩니다.</string>
     <string name="quota_free_used">무료 질문 5회를 모두 사용했습니다. 업그레이드하면 하루 50회를 쓸 수 있어요.</string>
     <string name="pro">Pro</string>
     <string name="reset_chat">채팅 초기화</string>
@@ -539,6 +539,7 @@
     <string name="feature_mistakes_body">Aira는 AI이므로 답변이 항상 정확하지는 않을 수 있어요.</string>
     <string name="billed_monthly">월간 결제</string>
     <string name="billed_annually">연간 결제</string>
+    <string name="offer_free_trial">%1$s 무료, 이후 %2$s</string>
     <string name="tier_basic">기본 독자</string>
     <string name="tier_basic_subtitle">하루 5회</string>
     <string name="tier_basic_body">Aira의 모든 기능을 하루 5회까지. 이용 횟수는 매일 초기화됩니다.</string>

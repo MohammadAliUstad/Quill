@@ -1,5 +1,6 @@
 package com.yugentech.quill.ui.book.bookDetails.components
 
+import com.yugentech.theme.glass.GlassIconButton
 import com.yugentech.theme.layout.topBarInsets
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -32,7 +33,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -51,7 +51,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.yugentech.quill.ui.common.components.rememberSmoothScrimBrush
+import com.yugentech.theme.layout.rememberSmoothScrimBrush
 import com.yugentech.quill.R
 import androidx.compose.ui.res.stringResource
 
@@ -112,7 +112,7 @@ fun BookDetailsTopBar(
                 }
             },
             navigationIcon = {
-                IconButton(onClick = {
+                GlassIconButton(onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                     onBackClick()
                 }) {
@@ -123,7 +123,7 @@ fun BookDetailsTopBar(
                 }
             },
             actions = {
-                IconButton(
+                GlassIconButton(
                     onClick = {
                         haptic.performHapticFeedback(
                             if (isFavorite) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn
@@ -144,7 +144,7 @@ fun BookDetailsTopBar(
                     exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.Start) + slideOutHorizontally(targetOffsetX = { it })
                 ) {
                     Box {
-                        IconButton(onClick = {
+                        GlassIconButton(onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                             menuExpanded = true
                         }) {

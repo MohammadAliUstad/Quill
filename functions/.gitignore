@@ -8,3 +8,6 @@ typings/
 # Node.js dependency directory
 node_modules/
 *.local
+
+# Firestore emulator log (npm test)
+firestore-debug.log

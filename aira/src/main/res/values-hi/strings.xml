@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="airachat_limit">आप अपनी मुफ़्त सीमा तक पहुँच गए हैं। Quill Pro में अपग्रेड करें।</string>
+    <string name="airachat_limit">आपने आज के सभी सवाल इस्तेमाल कर लिए हैं।</string>
+    <string name="airachat_busy">Aira अभी व्यस्त है। कृपया थोड़ी देर में फिर से कोशिश करें।</string>
     <string name="airachat_error">कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।</string>
     <string name="airachat_book_not_found">किताब नहीं मिली।</string>
     <string name="airachat_no_chapter_content">इस अध्याय के लिए कोई सामग्री नहीं मिली।</string>

@@ -1,5 +1,8 @@
 package com.yugentech.quill.ui.common.components
 
+import androidx.compose.ui.graphics.Color
+import com.yugentech.theme.glass.LocalGlassSource
+import com.yugentech.theme.glass.glass
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -38,6 +41,8 @@ import kotlinx.coroutines.delay
 import com.yugentech.quill.R
 import androidx.compose.ui.res.stringResource
 
+private val FabShape = RoundedCornerShape(14.dp)
+
 @Composable
 fun ResumeFab(
     visible: Boolean,
@@ -75,13 +80,20 @@ fun ResumeFab(
     ) {
         FloatingActionButton(
             onClick = onClick,
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             elevation = FloatingActionButtonDefaults.elevation(0.dp),
-            shape = RoundedCornerShape(14.dp),
+            shape = FabShape,
             modifier = Modifier
                 .height(64.dp)
                 .widthIn(min = 64.dp)
+                // The theme's colour in the glass, strong enough to stand out as the main action
+                .glass(
+                    source = LocalGlassSource.current,
+                    shape = FabShape,
+                    tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                    refractionHeight = 14.dp
+                )
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp),
