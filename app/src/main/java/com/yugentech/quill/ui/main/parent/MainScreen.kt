@@ -1,5 +1,8 @@
 package com.yugentech.quill.ui.main.parent
 
+import com.yugentech.quill.theme.viewmodel.ThemeViewModel
+import com.yugentech.quill.ui.info.insights.parent.InsightsScreen
+import com.yugentech.quill.insights.viewmodel.InsightsViewModel
 import androidx.compose.runtime.CompositionLocalProvider
 import com.yugentech.theme.glass.rememberGlassSource
 import com.yugentech.theme.glass.LocalGlassSource
@@ -79,6 +82,7 @@ import com.yugentech.quill.ui.main.components.AnnouncementHost
 private val quillTabs = listOf(
     QuillTab.Library,
     QuillTab.Discover,
+    QuillTab.Insights,
     QuillTab.Settings,
 )
 
@@ -96,10 +100,10 @@ fun MainScreen(
     onManageCategories: () -> Unit = {},
     onManageStorage: () -> Unit = {},
     onAiraSettings: () -> Unit = {},
-    onViewInsights: () -> Unit = {},
     onExitApp: () -> Unit = {},
     onSignOut: () -> Unit = {},
     libraryViewModel: LibraryViewModel,
+    themeViewModel: ThemeViewModel,
     userViewModel: UserViewModel = koinViewModel(),
     importViewModel: ImportViewModel = koinViewModel(),
     // Shared with the Discover tab (the same screen scope), so its Subjects button knows them
@@ -201,7 +205,7 @@ fun MainScreen(
     // On its side, the dock stands at the start of the window instead of along the bottom
     val hasSideBar = isLandscape()
 
-    // The dock and the floating buttons are glass over the tab's page
+    // The dock is glass over the tab's page
     val glass = rememberGlassSource()
 
     Scaffold(
@@ -221,7 +225,7 @@ fun MainScreen(
         floatingActionButton = {
             // One button per tab, in the same spot: switching tabs scales one out as the other
             // scales in. Both shrink to their icon while the page scrolls down.
-            CompositionLocalProvider(LocalGlassSource provides glass) { Box(contentAlignment = Alignment.BottomEnd) {
+            Box(contentAlignment = Alignment.BottomEnd) {
                 // Empty library: Add Books, the same import as the dock's + button, so a new
                 // reader's first step is spelled out. Otherwise it's Continue reading.
                 ResumeFab(
@@ -252,7 +256,7 @@ fun MainScreen(
                     icon = Icons.Rounded.Category,
                     label = stringResource(R.string.discover_subjects),
                 )
-            } }
+            }
         },
     ) { innerPadding ->
         // The pages fill the window, so their backdrops run under the dock and the camera cutout,
@@ -292,13 +296,23 @@ fun MainScreen(
                             viewModel = discoverViewModel,
                         )
 
+                        QuillTab.Insights -> {
+                            val insightsViewModel: InsightsViewModel = koinViewModel()
+                            val insights by insightsViewModel.uiState.collectAsStateWithLifecycle()
+                            InsightsScreen(
+                                contentPadding = pagePadding,
+                                uiState = insights,
+                                showAira = !isGuest,
+                            )
+                        }
+
                         QuillTab.Settings -> SettingsScreen(
                             contentPadding = pagePadding,
                             userData = userData,
                             streakCount = userUiState.streakCount,
                             onUpdateName = userViewModel::updateName,
                             onUpdateAvatar = userViewModel::updateAvatar,
-                            onViewInsights = onViewInsights,
+                            themeViewModel = themeViewModel,
                             onAbout = onAboutClick,
                             onAppearance = onAppearanceClick,
                             onManageCategories = onManageCategories,

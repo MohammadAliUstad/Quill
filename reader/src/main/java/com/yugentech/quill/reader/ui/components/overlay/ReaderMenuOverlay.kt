@@ -1,11 +1,8 @@
 package com.yugentech.quill.reader.ui.components.overlay
 
 import com.yugentech.quill.reader.ui.components.overlay.components.ReaderPanel
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
-import com.yugentech.theme.glass.LocalGlassSource
-import com.yugentech.theme.glass.GlassSource
 import com.yugentech.theme.layout.systemSidePadding
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -38,8 +35,7 @@ import kotlin.math.roundToInt
 @Composable
 fun ReaderMenuOverlay(
     modifier: Modifier = Modifier,
-    // The page under the controls, and its colour
-    glass: GlassSource,
+    // The colour of the page under the controls
     pageColor: Color,
     isVisible: Boolean,
     isPro: Boolean,
@@ -69,7 +65,9 @@ fun ReaderMenuOverlay(
         (sliderPosition * lastPage).roundToInt().coerceIn(0, lastPage) + 1
     }
 
-    CompositionLocalProvider(LocalGlassSource provides glass) { Box(modifier = modifier.fillMaxSize()) {
+    // No LocalGlassSource, so the controls are a solid fill: glass has the page drawn again into a
+    // layer for each piece of it, and the web view crashes when several do that at once
+    Box(modifier = modifier.fillMaxSize()) {
         // Quietens the page while its controls are up. Touches go through to the page.
         AnimatedVisibility(
             visible = isVisible && !showAiraPeek,
@@ -125,5 +123,5 @@ fun ReaderMenuOverlay(
                 onAiraClick = { onAction(ReaderAction.OnAskAiraClick) }
             )
         }
-    } }
+    }
 }

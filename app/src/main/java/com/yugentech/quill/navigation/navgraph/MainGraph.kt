@@ -1,5 +1,6 @@
 package com.yugentech.quill.navigation.navgraph
 
+import com.yugentech.quill.theme.viewmodel.ThemeViewModel
 import android.app.Activity
 import android.content.Context
 import androidx.navigation.NavGraphBuilder
@@ -22,7 +23,8 @@ import org.koin.core.parameter.parametersOf
 
 fun NavGraphBuilder.mainGraph(
     navController: NavHostController,
-    context: Context
+    context: Context,
+    themeViewModel: ThemeViewModel
 ) {
     composable(AppScreen.Main.route) {
         val libraryViewModel: LibraryViewModel = koinViewModel()
@@ -35,6 +37,7 @@ fun NavGraphBuilder.mainGraph(
             userId = userId,
             isGuest = isGuest,
             libraryViewModel = libraryViewModel,
+            themeViewModel = themeViewModel,
             onLibraryBookClick = { book ->
                 navController.navigate(AppScreen.BookDetailsScreen.createRoute(book = book)) {
                     launchSingleTop = true
@@ -70,9 +73,6 @@ fun NavGraphBuilder.mainGraph(
             },
             onAiraSettings = {
                 navController.navigate(AppScreen.AboutAira.route) { launchSingleTop = true }
-            },
-            onViewInsights = {
-                navController.navigate(AppScreen.Insights.route) { launchSingleTop = true }
             },
             onSubscriptions = {
                 navController.navigate(AppScreen.Subscriptions.route) { launchSingleTop = true }

@@ -48,10 +48,12 @@ private val ShadowInk = Color(0xFF1C1E16)
  *
  * Glass can't look at itself, so whatever wears [glass] has to sit beside the page (over it, in the
  * same Box or in a Scaffold's bars), never inside it.
+ *
+ * Never mark a page with a web view in it: that crashes when it's drawn into the glass's layers.
  */
 @Stable
 class GlassSource internal constructor(
-    internal val backdrop: LayerBackdrop?,
+    internal val backdrop: LayerBackdrop,
     internal val haze: HazeState
 )
 
@@ -76,20 +78,9 @@ fun rememberGlassSource(background: Color = MaterialTheme.colorScheme.background
     return remember(backdrop, haze) { GlassSource(backdrop, haze) }
 }
 
-/**
- * A source for glass that is only frosted, on any version: for a page with a view of its own in it
- * (a web page, a GL surface). The lens would have it drawn twice a frame, which such views don't
- * take well.
- */
-@Composable
-fun rememberFrostedGlassSource(): GlassSource {
-    val haze = rememberHazeState()
-    return remember(haze) { GlassSource(backdrop = null, haze = haze) }
-}
-
 /** Marks the page that [source]'s glass looks through at. */
 fun Modifier.glassSource(source: GlassSource): Modifier =
-    if (source.backdrop != null && isLiquidSupported) layerBackdrop(source.backdrop) else hazeSource(source.haze)
+    if (isLiquidSupported) layerBackdrop(source.backdrop) else hazeSource(source.haze)
 
 /** The usual colour in the glass: enough of it to keep icons readable over a book cover. */
 @Composable
@@ -120,10 +111,9 @@ fun Modifier.glass(
     val isDark = isDarkTheme()
     val hasShadow = castShadow && !isDark
 
-    val backdrop = source?.backdrop
-    if (backdrop != null && isLiquidSupported) {
+    if (source != null && isLiquidSupported) {
         return drawBackdrop(
-            backdrop = backdrop,
+            backdrop = source.backdrop,
             shape = { shape },
             effects = {
                 vibrancy()

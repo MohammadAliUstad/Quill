@@ -1,7 +1,5 @@
 package com.yugentech.quill.reader.ui.components.engine
 
-import com.yugentech.theme.glass.glass
-import com.yugentech.theme.glass.GlassSource
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -46,16 +44,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.HazeDefaults
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
 import com.yugentech.quill.reader.R
 import androidx.compose.ui.res.stringResource
-
-private val ToolbarShape = RoundedCornerShape(28.dp)
 
 @Composable
 fun SelectionToolbar(
     selectionInfo: SelectionInfo,
     isAiraReady: Boolean,
-    glass: GlassSource,
+    hazeState: HazeState,
     readerBgIsLight: Boolean = false,
     onHighlight: () -> Unit,
     onAskAira: (String) -> Unit,
@@ -68,19 +67,27 @@ fun SelectionToolbar(
 
     // On light ebook backgrounds the frosted glass blurs to near-white and disappears.
     // Use a more opaque, slightly darker surface so the toolbar stays readable on any theme.
-    val tint = if (readerBgIsLight) {
+    val hazeBackgroundColor = if (readerBgIsLight) {
         MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
     } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f)
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.3f)
     }
 
     Surface(
-        shape = ToolbarShape,
+        shape = RoundedCornerShape(28.dp),
         color = Color.Transparent,
         modifier = modifier
             .padding(horizontal = 24.dp)
             .widthIn(max = 360.dp)
-            .glass(source = glass, shape = ToolbarShape, tint = tint)
+            .clip(RoundedCornerShape(28.dp))
+            .hazeEffect(
+                state = hazeState,
+                style = HazeDefaults.style(
+                    backgroundColor = hazeBackgroundColor,
+                    blurRadius = 14.dp,
+                    noiseFactor = 0.05f
+                )
+            )
     ) {
         Row(
             modifier = Modifier

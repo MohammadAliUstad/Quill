@@ -200,7 +200,8 @@ fun AppNavHost(
         )
         mainGraph(
             navController = navController,
-            context = context
+            context = context,
+            themeViewModel = themeViewModel
         )
         sourceGraph(
             navController = navController

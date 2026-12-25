@@ -16,7 +16,7 @@ import com.yugentech.quill.reader.ui.common.LITERATA_ASSET
 import com.yugentech.quill.reader.ui.common.rememberBookFont
 import com.yugentech.quill.reader.ui.components.settingsSheet.components.FontCard
 import com.yugentech.quill.reader.ui.components.settingsSheet.components.ToggleTile
-import com.yugentech.quill.reader.ui.components.settingsSheet.components.PillChoice
+import com.yugentech.theme.components.PillChoice
 import androidx.compose.animation.animateColorAsState
 import com.yugentech.theme.SheetTheme
 import androidx.compose.animation.core.animateDpAsState

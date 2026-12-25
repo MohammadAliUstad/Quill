@@ -1,0 +1,63 @@
+<!-- The Insights tab: three bars, which trade heights when it's opened -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="24dp"
+            android:height="24dp"
+            android:viewportWidth="24"
+            android:viewportHeight="24">
+            <path
+                android:name="first"
+                android:pathData="M 5.5 19.5 L 5.5 14"
+                android:strokeWidth="2.6"
+                android:strokeColor="#000000"
+                android:strokeLineCap="round" />
+            <path
+                android:name="second"
+                android:pathData="M 12 19.5 L 12 4.5"
+                android:strokeWidth="2.6"
+                android:strokeColor="#000000"
+                android:strokeLineCap="round" />
+            <path
+                android:name="third"
+                android:pathData="M 18.5 19.5 L 18.5 10"
+                android:strokeWidth="2.6"
+                android:strokeColor="#000000"
+                android:strokeLineCap="round" />
+        </vector>
+    </aapt:attr>
+    <target android:name="first">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="300"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="pathData"
+                android:valueFrom="M 5.5 19.5 L 5.5 14"
+                android:valueTo="M 5.5 19.5 L 5.5 8"
+                android:valueType="pathType" />
+        </aapt:attr>
+    </target>
+    <target android:name="second">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="300"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="pathData"
+                android:valueFrom="M 12 19.5 L 12 4.5"
+                android:valueTo="M 12 19.5 L 12 13"
+                android:valueType="pathType" />
+        </aapt:attr>
+    </target>
+    <target android:name="third">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="300"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="pathData"
+                android:valueFrom="M 18.5 19.5 L 18.5 10"
+                android:valueTo="M 18.5 19.5 L 18.5 4.5"
+                android:valueType="pathType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

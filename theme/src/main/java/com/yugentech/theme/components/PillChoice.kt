@@ -1,4 +1,4 @@
-package com.yugentech.quill.reader.ui.components.settingsSheet.components
+package com.yugentech.theme.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background

@@ -1,7 +1,5 @@
 package com.yugentech.quill.reader.ui.components.engine
 
-import com.yugentech.theme.glass.glassSource
-import com.yugentech.theme.glass.GlassSource
 import timber.log.Timber
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -41,6 +39,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.yugentech.quill.reader.ui.components.highlightSheet.luminance
 import com.yugentech.quill.reader.ui.components.engine.pageturn.PageTurnController
 import com.yugentech.quill.reader.viewmodel.reader.ReaderCommand
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -83,8 +83,6 @@ private const val TOOLBAR_HEIGHT_DP = 78f
 @OptIn(ExperimentalReadiumApi::class)
 @Composable
 internal fun ReadiumEngine(
-    // What the controls over the page look through at: marked here on the page itself
-    glass: GlassSource,
     modifier: Modifier = Modifier,
     publication: Publication,
     bookId: String,
@@ -218,6 +216,7 @@ internal fun ReadiumEngine(
 
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
+    val hazeState = remember { HazeState() }
 
     Box(modifier = modifier.fillMaxSize()) {
         ReadiumFragmentHost(
@@ -273,7 +272,7 @@ internal fun ReadiumEngine(
                     }
                 )
             },
-            modifier = Modifier.glassSource(glass)
+            modifier = Modifier.hazeSource(hazeState)
         )
 
         val currentSelection = selectionInfo
@@ -324,7 +323,7 @@ internal fun ReadiumEngine(
                 SelectionToolbar(
                     selectionInfo = sel,
                     isAiraReady = isAiraReady,
-                    glass = glass,
+                    hazeState = hazeState,
                     readerBgIsLight = readerBgIsLight,
                     onHighlight = {
                         scope.launch {

@@ -1,5 +1,8 @@
 package com.yugentech.quill.ui.main.components
 
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import com.yugentech.theme.glass.LocalGlassSource
 import com.yugentech.theme.glass.glass
 import com.yugentech.theme.layout.barsAndCutout
@@ -94,6 +97,16 @@ private val ImportButtonSize: Dp = 56.dp
 /** Height of each tab's capsule inside the dock. */
 private val TabHeight = 48.dp
 
+/** From the edges of the pill, and between its tabs. */
+private val DockPadding = 8.dp
+private val TabGap = 2.dp
+
+/** Beside the icon of a tab that isn't open, and of the open one with its name out. */
+private val TabPadding = 10.dp
+private val OpenTabPadding = 14.dp
+private val TabIconSize = 24.dp
+private val TabNameGap = 8.dp
+
 /** How long the + button holds each shape before morphing into the next, at rest and importing. */
 private const val ShapeHoldMillis = 1_600L
 private const val ShapeHoldImportingMillis = 300L
@@ -106,8 +119,8 @@ private const val TurnImportingMillis = 2_400
 private const val PressedScale = 0.9f
 
 /**
- * A floating pill dock of glass over the page ([LocalGlassSource]), as in Sessions and Hajime: each tab is just its animated icon, and the
- * selected one grows into a filled capsule that also spells out its name.
+ * A floating pill dock of glass over the page ([LocalGlassSource]), as in Sessions and Hajime: each
+ * tab is just its animated icon, and the selected one grows into a filled capsule that also spells out its name.
  *
  * Beside it, apart, a round + button imports the reader's own books. It's an action, not a place,
  * so it sits outside the pill and never takes a selected state the way a tab would. While books
@@ -123,6 +136,7 @@ fun BottomBar(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
+    val showLabel = fitsWithName(tabs)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -139,13 +153,15 @@ fun BottomBar(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.padding(horizontal = 8.dp)
+                horizontalArrangement = Arrangement.spacedBy(TabGap),
+                modifier = Modifier.padding(horizontal = DockPadding)
             ) {
                 tabs.forEach { tab ->
                     DockTab(
                         tab = tab,
                         isSelected = tab == currentTab,
+                        showLabel = showLabel,
+                        padding = TabPadding,
                         onClick = { if (tab != currentTab) onTabSelected(tab) }
                     )
                 }
@@ -162,6 +178,25 @@ fun BottomBar(
             }
         )
     }
+}
+
+/**
+ * Whether the dock has the width for the open tab's name, whichever tab that is: long names, large
+ * text or a narrow phone can leave none, and then it's icons only throughout.
+ */
+@Composable
+private fun fitsWithName(tabs: List<QuillTab>): Boolean {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+    val titles = tabs.map { stringResource(it.title) }
+    val density = LocalDensity.current
+    val widestName = remember(titles, style, density) {
+        with(density) { titles.maxOf { measurer.measure(it, style, maxLines = 1).size.width }.toDp() }
+    }
+    val openTab = OpenTabPadding * 2 + TabIconSize + TabNameGap + widestName
+    val otherTabs = (TabPadding * 2 + TabIconSize + TabGap) * (tabs.size - 1)
+    val dock = DockPadding * 2 + openTab + otherTabs + 8.dp + ImportButtonSize
+    return dock + 8.dp <= LocalConfiguration.current.screenWidthDp.dp
 }
 
 /** What the side dock keeps from the edge of the window, and from the page. */
@@ -237,7 +272,8 @@ private fun DockTab(
     tab: QuillTab,
     isSelected: Boolean,
     onClick: () -> Unit,
-    showLabel: Boolean = true
+    showLabel: Boolean,
+    padding: Dp = 12.dp
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
@@ -252,7 +288,7 @@ private fun DockTab(
         label = "dockTabContent"
     )
     val horizontalPad by animateDpAsState(
-        targetValue = if (isSelected && showLabel) 16.dp else 12.dp,
+        targetValue = if (isSelected && showLabel) OpenTabPadding else padding,
         animationSpec = motion.fastSpatialSpec(),
         label = "dockTabPad"
     )
@@ -279,6 +315,7 @@ private fun DockTab(
             when (tab) {
                 QuillTab.Library -> AnimatedNavIcon(selected = isSelected, avdRes = R.drawable.anim_library_enter)
                 QuillTab.Discover -> AnimatedNavIcon(selected = isSelected, avdRes = R.drawable.avd_explore_enter)
+                QuillTab.Insights -> AnimatedNavIcon(selected = isSelected, avdRes = R.drawable.avd_insights_enter)
                 // The cog from Sessions' dock, a Lottie rather than an animated vector
                 QuillTab.Settings -> LottieNavIcon(selected = isSelected, animation = R.raw.settings)
             }
@@ -297,7 +334,7 @@ private fun DockTab(
                 fontWeight = FontWeight.SemiBold,
                 color = content,
                 maxLines = 1,
-                modifier = Modifier.padding(start = 8.dp)
+                modifier = Modifier.padding(start = TabNameGap)
             )
         }
     }
