@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface BillingRepository {
     /**
-     * Whether the signed-in account has Pro. Google Play is the only source: this is its answer,
-     * or the last one it gave for this account (remembered on this phone) until it has answered.
+     * Whether the signed-in account has Pro, as the server has it after checking with Google Play,
+     * or as last known on this phone until that's in. For showing only: the server applies the plan.
      */
     val isPro: StateFlow<Boolean>
     val subProducts: StateFlow<List<ProductDetails>>
@@ -21,7 +21,10 @@ interface BillingRepository {
     fun launchSubscriptionFlow(activity: Activity, basePlanId: String, userId: String)
     fun launchTipFlow(activity: Activity, productId: String)
 
-    /** Asks Play again what's owned. Returns whether the account has Pro, or null if Play couldn't be asked. */
+    /** Shows Play's own message when a renewal payment has failed, so the user can fix it. */
+    fun showPaymentMessages(activity: Activity)
+
+    /** Asks Play again what's owned. Returns whether the account has Pro, or null if that couldn't be found out. */
     suspend fun refreshPurchases(): Boolean?
     suspend fun restorePurchases(userId: String): Boolean?
 }

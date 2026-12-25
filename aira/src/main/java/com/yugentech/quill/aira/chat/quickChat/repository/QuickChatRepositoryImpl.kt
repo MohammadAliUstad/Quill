@@ -247,15 +247,13 @@ class QuickChatRepositoryImpl(
                     AiraLog.failure("QuickChat[VisualizeThis]", e)
                     val errorMsg = when {
                         AiraErrors.isContentBlocked(e) -> AiraStrings.get(R.string.airachat_blocked)
-                        e.message?.contains("resource-exhausted") == true ->
-                            AiraStrings.get(R.string.airachat_limit)
                         // A clean model decline (nothing visual in the passage) rather than a
                         // technical failure -- the function already puts a friendly, specific
                         // message here, so just pass it through instead of the generic fallback.
                         (e as? FirebaseFunctionsException)?.code ==
                             FirebaseFunctionsException.Code.FAILED_PRECONDITION ->
                             e.message ?: AiraStrings.get(R.string.airachat_image_no_detail)
-                        else -> AiraStrings.get(R.string.airachat_image_error)
+                        else -> AiraErrors.limitMessage(e) ?: AiraStrings.get(R.string.airachat_image_error)
                     }
                     emit(AiraResponse.Error(errorMsg))
                 }
@@ -311,9 +309,7 @@ class QuickChatRepositoryImpl(
             AiraLog.failure("QuickChat[${quickPrompt.javaClass.simpleName}]", e)
             val errorMsg = when {
                 AiraErrors.isContentBlocked(e) -> AiraStrings.get(R.string.airachat_blocked)
-                e.message?.contains("resource-exhausted") == true ->
-                    AiraStrings.get(R.string.airachat_limit)
-                else -> AiraStrings.get(R.string.airachat_error)
+                else -> AiraErrors.limitMessage(e) ?: AiraStrings.get(R.string.airachat_error)
             }
             emit(AiraResponse.Error(errorMsg))
         }

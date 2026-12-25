@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="airachat_limit">你已达到免费上限。请升级到 Quill Pro。</string>
+    <string name="airachat_limit">你已用完今天的提问次数。</string>
+    <string name="airachat_busy">Aira 现在有点忙，请稍后再试。</string>
     <string name="airachat_error">出了点问题，请重试。</string>
     <string name="airachat_book_not_found">找不到这本书。</string>
     <string name="airachat_no_chapter_content">未找到本章的内容。</string>

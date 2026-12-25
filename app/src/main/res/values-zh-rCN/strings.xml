@@ -306,10 +306,10 @@
     <string name="usage_today">今日用量</string>
     <string name="usage_count">已使用 %1$d / %2$d 次</string>
     <string name="usage_left">剩余 %1$d 次</string>
-    <string name="usage_resets_midnight">午夜重置</string>
+    <string name="usage_resets_at">%1$s 重置</string>
     <string name="usage_upgrade">升级 Pro，每天 %1$d 次</string>
     <string name="usage_button">今日 Aira 剩余 %1$d 次。查看用量</string>
-    <string name="quota_pro_used">你已用完今天的 50 次提问，午夜重置。</string>
+    <string name="quota_pro_used">你已用完今天的 50 次提问，%1$s 重置。</string>
     <string name="quota_free_used">你已用完 5 次免费提问。升级后每天可用 50 次。</string>
     <string name="pro">Pro</string>
     <string name="reset_chat">重置聊天</string>
@@ -539,6 +539,7 @@
     <string name="feature_mistakes_body">Aira 是 AI，因此回答并不总是准确。</string>
     <string name="billed_monthly">按月计费</string>
     <string name="billed_annually">按年计费</string>
+    <string name="offer_free_trial">免费试用 %1$s，之后 %2$s</string>
     <string name="tier_basic">基础读者</string>
     <string name="tier_basic_subtitle">每天 5 次</string>
     <string name="tier_basic_body">Aira 的全部功能，每天 5 次。次数每天重置。</string>

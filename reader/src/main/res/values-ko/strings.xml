@@ -44,7 +44,7 @@
     <string name="reader_greeting_3">이야기에 대해 무엇이든 물어보세요!</string>
     <string name="reader_greeting_4">이 장을 더 깊이 살펴볼까요?</string>
     <string name="reader_daily_limit_reached">일일 한도 도달</string>
-    <string name="reader_quota_pro_used">오늘의 질문 50회를 모두 사용했습니다. 자정에 초기화됩니다.</string>
+    <string name="reader_quota_pro_used">오늘의 질문 50회를 모두 사용했습니다. %1$s에 초기화됩니다.</string>
     <string name="reader_quota_free_used">무료 질문 5회를 모두 사용했습니다. Pro로 업그레이드하면 하루 50회를 쓸 수 있어요.</string>
     <string name="reader_selected_word">선택한 단어</string>
     <string name="reader_selected_words">선택한 단어들</string>

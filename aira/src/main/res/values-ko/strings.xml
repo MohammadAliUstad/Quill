@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="airachat_limit">무료 한도에 도달했습니다. Quill Pro로 업그레이드하세요.</string>
+    <string name="airachat_limit">오늘의 질문을 모두 사용했습니다.</string>
+    <string name="airachat_busy">지금은 Aira가 바빠요. 잠시 후 다시 시도해 주세요.</string>
     <string name="airachat_error">문제가 발생했어요. 다시 시도해 주세요.</string>
     <string name="airachat_book_not_found">책을 찾을 수 없습니다.</string>
     <string name="airachat_no_chapter_content">이 장의 내용을 찾을 수 없습니다.</string>

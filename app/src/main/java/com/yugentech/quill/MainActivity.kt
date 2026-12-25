@@ -83,6 +83,7 @@ class MainActivity : FragmentActivity() {
         }
 
         super.onCreate(savedInstanceState)
+        if (isLaunch) get<BillingRepository>().showPaymentMessages(this)
         splashScreen.setKeepOnScreenCondition {
             !animationReady.value ||
                     authViewModel.authState.value.isInitializing ||

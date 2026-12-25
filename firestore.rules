@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A reader's own profile, library and categories
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Their plan and today's Aira usage. Written only by the Cloud Functions (functions/src/billing),
+    // which don't go through these rules. `purchases` isn't listed, so no one can reach it.
+    match /accounts/{userId} {
+      allow get: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

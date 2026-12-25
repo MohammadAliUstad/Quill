@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="airachat_limit">Você atingiu seu limite grátis. Faça upgrade para o Quill Pro.</string>
+    <string name="airachat_limit">Você usou todas as consultas de hoje.</string>
+    <string name="airachat_busy">A Aira está ocupada no momento. Tente novamente em instantes.</string>
     <string name="airachat_error">Algo deu errado. Tente novamente.</string>
     <string name="airachat_book_not_found">Livro não encontrado.</string>
     <string name="airachat_no_chapter_content">Nenhum conteúdo encontrado para este capítulo.</string>

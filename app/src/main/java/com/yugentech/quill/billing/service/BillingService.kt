@@ -3,20 +3,20 @@ package com.yugentech.quill.billing.service
 import android.app.Activity
 import android.content.Context
 import androidx.core.content.edit
-import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClient.BillingResponseCode
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
 import com.android.billingclient.api.ConsumeParams
+import com.android.billingclient.api.InAppMessageParams
+import com.android.billingclient.api.InAppMessageResult
 import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
-import com.android.billingclient.api.acknowledgePurchase
 import com.android.billingclient.api.consumePurchase
 import com.android.billingclient.api.queryPurchasesAsync
 import com.yugentech.quill.R
@@ -27,8 +27,8 @@ import com.yugentech.quill.localization.AppStrings
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +45,6 @@ import timber.log.Timber
 import kotlin.coroutines.resume
 
 private const val CONNECTION_TIMEOUT_MS = 15_000L
-private const val ACK_ATTEMPTS = 3
 
 // A refresh this recent answers the next one (they come in threes at launch)
 private const val RECENT_REFRESH_MILLIS = 5_000L
@@ -53,20 +52,23 @@ private const val RECENT_REFRESH_MILLIS = 5_000L
 /**
  * Google Play billing: the Pro subscription and the tips.
  *
- * Play is the only authority on who has Pro: nothing about it is kept on the account's profile
- * or in Firestore. [isPro] is Play's answer for the signed-in account. Until Play has answered
- * (the first moment after launch, or when it can't be reached) it's the last answer Play gave for
- * that account, remembered on this phone only.
+ * The server decides who has Pro (see [AccountService]). This hands it the subscription Play has
+ * on this phone, and it checks that with Google itself. [isPro] is the server's answer for the
+ * signed-in account, or the last one it gave, remembered on this phone, until it's in. It only
+ * decides what the app shows: the server applies the plan's limit on its own.
  *
  * A purchase made in the app carries the buyer's Quill account ID. One made outside it (a promo
  * code redeemed in the Play Store, a resubscription from Play's subscriptions page) carries none,
- * and goes to whoever is signed in, as Play recommends. One carrying another account's ID is
- * never used.
+ * and goes to the first account that claims it. One carrying another account's ID is never used.
  *
- * Every purchase is acknowledged (a tip: consumed), or Play refunds it after three days. If that
- * fails, it's tried again at the next [refreshPurchases].
+ * Play refunds a purchase that isn't acknowledged within three days. The server acknowledges a
+ * subscription once it has checked it; a tip is consumed here. Either is tried again at the next
+ * [refreshPurchases].
  */
-class BillingService(context: Context) {
+class BillingService(
+    context: Context,
+    private val accountService: AccountService
+) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -80,7 +82,7 @@ class BillingService(context: Context) {
     private val _events = MutableSharedFlow<BillingEvent>(extraBufferCapacity = 16)
     val events = _events.asSharedFlow()
 
-    // Play's last answer and the account it was for, so Pro is right from the first frame
+    // The last answer and the account it was for, so Pro is right from the first frame
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private val _isPro = MutableStateFlow(false)
@@ -90,6 +92,11 @@ class BillingService(context: Context) {
 
     @Volatile
     private var currentUserId: String? = null
+
+    // The server's record of the signed-in account, followed for as long as it's signed in
+    @Volatile
+    private var account: Account? = null
+    private var accountJob: Job? = null
 
     // One purchase is handled at a time, so the same one is never acknowledged or consumed twice
     private val purchaseMutex = Mutex()
@@ -107,8 +114,8 @@ class BillingService(context: Context) {
     private var lastFlowWasTip = false
 
     /**
-     * The signed-in account's ID, or null for a guest or no one. [isPro] becomes Play's last
-     * answer for that account if this phone remembers one, and false otherwise, before this returns.
+     * The signed-in account's ID, or null for a guest or no one. [isPro] becomes the last answer
+     * for that account if this phone remembers one, and false otherwise, before this returns.
      */
     fun setCurrentUser(userId: String?) {
         synchronized(userLock) {
@@ -117,10 +124,24 @@ class BillingService(context: Context) {
             _isPro.value = userId != null &&
                     prefs.getString(KEY_USER_ID, null) == userId &&
                     prefs.getBoolean(KEY_IS_PRO, false)
+
+            account = null
+            accountJob?.cancel()
+            accountJob = userId?.let {
+                scope.launch { accountService.observe(it).collect { answer -> onAccount(it, answer) } }
+            }
         }
     }
 
-    // Only for the account Play was asked about: it may have changed while Play was answering
+    private fun onAccount(userId: String, answer: Account) {
+        synchronized(userLock) {
+            if (currentUserId != userId) return
+            account = answer
+            setVerifiedPro(userId, answer.proUntilMillis > System.currentTimeMillis())
+        }
+    }
+
+    // Only for the account that was asked about: it may have changed while waiting for the answer
     private fun setVerifiedPro(userId: String, isPro: Boolean) {
         synchronized(userLock) {
             if (currentUserId != userId) return
@@ -195,6 +216,8 @@ class BillingService(context: Context) {
 
         return withTimeoutOrNull(CONNECTION_TIMEOUT_MS) { attempt.await() } ?: run {
             Timber.e("BillingClient connection timed out")
+            // Given up on, so the next caller starts a new attempt instead of waiting on this one
+            attempt.complete(false)
             false
         }
     }
@@ -384,10 +407,29 @@ class BillingService(context: Context) {
         }
     }
 
+    /** Shows Play's own message, at most once a day, when a renewal payment has failed. */
+    fun showPaymentMessages(activity: Activity) {
+        scope.launch {
+            if (!ensureConnected()) return@launch
+            val params = InAppMessageParams.newBuilder()
+                .addInAppMessageCategoryToShow(InAppMessageParams.InAppMessageCategoryId.TRANSACTIONAL)
+                .build()
+            withContext(Dispatchers.Main) {
+                if (activity.isFinishing || activity.isDestroyed) return@withContext
+                billingClient.showInAppMessages(activity, params) { result ->
+                    // Fixed from the message: the subscription is good again
+                    if (result.responseCode == InAppMessageResult.InAppMessageResponseCode.SUBSCRIPTION_STATUS_UPDATED) {
+                        scope.launch { refresh(force = true) }
+                    }
+                }
+            }
+        }
+    }
+
     /**
-     * Asks Play what this Play account owns and settles it: Pro is set for the signed-in account
-     * (and the purchase acknowledged if it wasn't), and any tip left unfinished is consumed.
-     * Returns whether the account has Pro, or null when Play couldn't be asked or no one is signed in.
+     * Asks Play what this Play account owns and settles it: a subscription the server doesn't have
+     * yet is given to it to check, and any tip left unfinished is consumed. Returns whether the
+     * account has Pro, or null when that couldn't be found out or no one is signed in.
      */
     suspend fun refreshPurchases(): Boolean? = refresh(force = false)
 
@@ -400,9 +442,9 @@ class BillingService(context: Context) {
     }
 
     /**
-     * Asks Play what the account owns. A purchase acknowledged only now (the app closed before it
-     * was) is announced as activated, unless [callerAnnounces]: the caller tells the user what
-     * came of it, and Pro mustn't be announced twice.
+     * Asks Play what the account owns. A purchase that gives Pro only now (the app closed before
+     * it was checked) is announced as activated, unless [callerAnnounces]: the caller tells the
+     * user what came of it, and Pro mustn't be announced twice.
      */
     private suspend fun refresh(force: Boolean, callerAnnounces: Boolean = false): Boolean? = refreshGate.withLock {
         val userId = currentUserId
@@ -442,10 +484,8 @@ class BillingService(context: Context) {
                     it.products.contains(ProductIds.QUILL_PRO) &&
                     it.belongsTo(userId)
         }
-        if (purchase == null) {
-            setVerifiedPro(userId, false)
-            return false
-        }
+        // Nothing on this phone's Play account, but Pro may have been bought with another
+        if (purchase == null) return _isPro.value
         return handleSubscription(purchase, announce = false, announceLate = announceLate)
     }
 
@@ -488,12 +528,13 @@ class BillingService(context: Context) {
     }
 
     /**
-     * Gives the signed-in account Pro for [purchase] if it's theirs and paid for, and acknowledges
-     * it. Returns whether they have Pro from it. [announce] is for a purchase the user is waiting
-     * on: they're told how it ended. [announceLate] announces one that's only acknowledged now,
-     * which no one was waiting on. Callers hold [purchaseMutex].
+     * Has the server check [purchase] and give the signed-in account Pro for it, if it's theirs and
+     * paid for. Returns whether they have Pro from it, or null if the server couldn't be asked.
+     * [announce] is for a purchase the user is waiting on: they're told how it ended.
+     * [announceLate] announces one that gives Pro only now, which no one was waiting on. Callers
+     * hold [purchaseMutex].
      */
-    private suspend fun handleSubscription(purchase: Purchase, announce: Boolean, announceLate: Boolean = true): Boolean {
+    private suspend fun handleSubscription(purchase: Purchase, announce: Boolean, announceLate: Boolean = true): Boolean? {
         // No account to give it to (a guest, or signed out): it's picked up at the next sign-in
         val userId = currentUserId ?: return false
 
@@ -512,44 +553,33 @@ class BillingService(context: Context) {
             else -> return false
         }
 
-        // Paid for, so Pro is theirs now; the acknowledgement is bookkeeping with Play
-        setVerifiedPro(userId, true)
+        val hadPro = _isPro.value
+        val isSettled = hadPro && purchase.isAcknowledged && account?.purchaseToken == purchase.purchaseToken
+        val verification = if (isSettled) Verification.Pro else accountService.verify(purchase.purchaseToken)
 
-        var newlyAcknowledged = false
-        if (!purchase.isAcknowledged) {
-            newlyAcknowledged = acknowledge(purchase.purchaseToken)
-            if (!newlyAcknowledged) Timber.e("Subscription not acknowledged; trying again at the next refresh")
-        }
+        return when (verification) {
+            Verification.Pro -> {
+                setVerifiedPro(userId, true)
+                if (announce || (announceLate && !hadPro)) _events.emit(BillingEvent.SubscriptionActivated)
+                true
+            }
 
-        if (announce || (newlyAcknowledged && announceLate)) _events.emit(BillingEvent.SubscriptionActivated)
-        return true
-    }
+            Verification.NotPro -> {
+                if (announce) _events.emit(BillingEvent.Error(AppStrings.get(R.string.billing_error_generic)))
+                false
+            }
 
-    private suspend fun acknowledge(purchaseToken: String): Boolean {
-        val params = AcknowledgePurchaseParams.newBuilder().setPurchaseToken(purchaseToken).build()
-        for (attempt in 1..ACK_ATTEMPTS) {
-            val result = billingClient.acknowledgePurchase(params)
-            when (result.responseCode) {
-                BillingResponseCode.OK -> return true
+            Verification.OtherAccount -> {
+                if (announce) _events.emit(BillingEvent.Error(AppStrings.get(R.string.billing_already_subscribed)))
+                false
+            }
 
-                BillingResponseCode.SERVICE_UNAVAILABLE,
-                BillingResponseCode.SERVICE_DISCONNECTED,
-                BillingResponseCode.NETWORK_ERROR,
-                BillingResponseCode.ERROR -> {
-                    Timber.w("Acknowledge attempt $attempt failed [${result.responseCode}]: ${result.debugMessage}")
-                    if (attempt < ACK_ATTEMPTS) {
-                        delay(1000L * attempt)
-                        ensureConnected()
-                    }
-                }
-
-                else -> {
-                    Timber.e("Acknowledge refused [${result.responseCode}]: ${result.debugMessage}")
-                    return false
-                }
+            // Bought, but not checked yet: it is at the next refresh, or when Play tells the server
+            Verification.Unreachable -> {
+                if (announce) _events.emit(BillingEvent.PurchasePending)
+                null
             }
         }
-        return false
     }
 
     // Callers hold purchaseMutex
@@ -574,7 +604,7 @@ class BillingService(context: Context) {
         if (announce) _events.emit(BillingEvent.TipThankYou)
     }
 
-    // A purchase made outside the app carries no account ID and goes to whoever is signed in
+    // A purchase made outside the app carries no account ID; the server gives it to one account only
     private fun Purchase.belongsTo(userId: String): Boolean {
         val owner = accountIdentifiers?.obfuscatedAccountId
         return owner.isNullOrEmpty() || owner == userId

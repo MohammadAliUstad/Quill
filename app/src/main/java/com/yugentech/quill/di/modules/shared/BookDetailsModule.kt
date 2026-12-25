@@ -27,7 +27,6 @@ val bookDetailsModule = module {
             airaChatRepository = get(),
             bookRepository = get(),
             quotaRepository = get(),
-            authRepository = get(),
             workManager = get(),
             billingRepository = get()
         )

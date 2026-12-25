@@ -13,7 +13,6 @@ import com.yugentech.quill.aira.rag.BookEmbeddingWorker
 import com.yugentech.quill.aira.response.AiraResponse
 import com.yugentech.quill.aira.util.AiraLog
 import kotlinx.coroutines.CancellationException
-import com.yugentech.quill.domain.AuthRepository
 import com.yugentech.quill.domain.BillingRepository
 import com.yugentech.quill.domain.QuotaRepository
 import com.yugentech.theme.tokens.AppConstants.EMPTY
@@ -35,7 +34,6 @@ class AiraViewModel(
     private val airaChatRepository: AiraChatRepository,
     private val bookRepository: BookDetailsRepository,
     private val quotaRepository: QuotaRepository,
-    private val authRepository: AuthRepository,
     private val workManager: WorkManager,
     private val billingRepository: BillingRepository
 ) : ViewModel() {
@@ -45,8 +43,6 @@ class AiraViewModel(
 
     private var isCurrentlyStreaming = false
     private var generationJob: Job? = null
-
-    private val currentUserId: String? get() = authRepository.currentUser
 
     init {
         observeQuota()
@@ -164,18 +160,8 @@ class AiraViewModel(
         }
 
         generationJob = viewModelScope.launch {
-            var hasConsumedQuota = false
-
             try {
                 airaChatRepository.ask(bookId = bookId, query = question).collect { response ->
-
-                    if (!hasConsumedQuota && response is AiraResponse.Success) {
-                        hasConsumedQuota = true
-                        currentUserId?.let { uid ->
-                            viewModelScope.launch { quotaRepository.consumeQuery(uid) }
-                        }
-                    }
-
                     handleStreamResponse(response)
                 }
             } catch (e: Exception) {
