@@ -40,6 +40,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SheetValue
@@ -62,7 +63,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yugentech.quill.reader.settings.model.PaperSettings
 import com.yugentech.quill.reader.settings.model.ReaderSettings
+import com.yugentech.quill.reader.ui.components.paper.PaperShader
 import com.yugentech.quill.reader.ui.components.engine.ReaderDefaults
 import com.yugentech.quill.reader.ui.components.settingsSheet.components.CustomSettingsSlider
 import com.yugentech.quill.reader.ui.components.settingsSheet.components.FontChip
@@ -91,6 +94,8 @@ fun SettingsSheet(
     preferences: ReaderSettings,
     onPreferencesChange: (EpubPreferences) -> Unit,
     onRealisticPagesChange: (Boolean) -> Unit,
+    onPaperChange: (PaperSettings) -> Unit,
+    onMatchPaper: () -> Unit,
     onVolumeNavigationChange: (Boolean) -> Unit,
     onNightLightChange: (Boolean) -> Unit,
     onDismiss: () -> Unit
@@ -244,7 +249,11 @@ fun SettingsSheet(
                                     },
                                     icon = {},
                                     shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3)
-                                ) { Text(stringResource(R.string.reader_paged), maxLines = 1) }
+                                ) {
+                                    // On paper, pages don't slide: they change all at once
+                                    val paged = if (preferences.paper.enabled) R.string.reader_eink else R.string.reader_paged
+                                    Text(stringResource(paged), maxLines = 1)
+                                }
                                 SegmentedButton(
                                     selected = isRealistic,
                                     onClick = {
@@ -276,7 +285,8 @@ fun SettingsSheet(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 themePresets.forEach { preset ->
-                                    val isSelected = epub.theme == preset.theme &&
+                                    val isSelected = !preferences.paper.enabled &&
+                                            epub.theme == preset.theme &&
                                             epub.backgroundColor?.int == preset.bgColorInt &&
                                             epub.textColor?.int == preset.textColorInt
 
@@ -287,6 +297,9 @@ fun SettingsSheet(
                                         isSelected = isSelected,
                                         useLightBorder = preset.isDarkBorder,
                                         onClick = {
+                                            if (preferences.paper.enabled) {
+                                                onPaperChange(preferences.paper.copy(enabled = false))
+                                            }
                                             onPreferencesChange(
                                                 epub.copy(
                                                     theme = preset.theme,
@@ -301,6 +314,44 @@ fun SettingsSheet(
                                         }
                                     )
                                 }
+                                ThemeOption(
+                                    modifier = Modifier.weight(1f),
+                                    color = Color(PaperShader.PAPER),
+                                    label = stringResource(R.string.reader_theme_paper),
+                                    isSelected = preferences.paper.enabled,
+                                    useLightBorder = false,
+                                    onClick = {
+                                        if (!preferences.paper.enabled) {
+                                            onPaperChange(preferences.paper.copy(enabled = true))
+                                            onRealisticPagesChange(true)
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    if (preferences.paper.enabled) {
+                        item {
+                            Column(
+                                modifier = Modifier.graphicsLayer { alpha = nonSliderAlpha },
+                                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xxs)
+                            ) {
+                                SettingsSwitchItem(
+                                    title = stringResource(R.string.reader_paper_light),
+                                    subtitle = stringResource(R.string.reader_paper_light_subtitle),
+                                    checked = preferences.paper.followsLight,
+                                    onCheckedChange = {
+                                        onPaperChange(preferences.paper.copy(followsLight = it))
+                                    }
+                                )
+                                OutlinedButton(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                        onMatchPaper()
+                                    }
+                                ) { Text(stringResource(R.string.reader_paper_match), maxLines = 1) }
                             }
                         }
                     }
@@ -537,6 +588,7 @@ fun SettingsSheet(
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         onPreferencesChange(ReaderDefaults.getPreferences())
                         onRealisticPagesChange(false)
+                        onPaperChange(PaperSettings())
                         onVolumeNavigationChange(false)
                         onNightLightChange(false)
                         showResetDialog = false

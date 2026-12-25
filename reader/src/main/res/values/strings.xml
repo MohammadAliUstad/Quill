@@ -104,6 +104,15 @@
     <string name="reader_theme_dark">Dark</string>
     <string name="reader_theme_night">Night</string>
     <string name="reader_theme_sepia">Sepia</string>
+    <string name="reader_theme_paper">Paper</string>
+    <string name="reader_eink">E-ink</string>
+    <string name="reader_paper_light">Match the Room\'s Light</string>
+    <string name="reader_paper_light_subtitle">Keeps the page as bright as paper would be here</string>
+    <string name="reader_paper_match">Match to Real Paper</string>
+    <string name="reader_paper_match_body">Hold a sheet of white paper beside your phone, in the light you read in. Move the sliders until the two look the same.</string>
+    <string name="reader_paper_brightness">Brightness</string>
+    <string name="reader_paper_warmth">Warmth</string>
+    <string name="reader_done">Done</string>
     <string name="reader_toc_title">Table of Contents</string>
     <string name="reader_untitled">Untitled</string>
     <string name="reader_page_number">Page %1$d</string>

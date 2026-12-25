@@ -106,6 +106,15 @@
     <string name="reader_theme_dark">Тёмная</string>
     <string name="reader_theme_night">Ночная</string>
     <string name="reader_theme_sepia">Сепия</string>
+    <string name="reader_theme_paper">Бумага</string>
+    <string name="reader_eink">E-Ink</string>
+    <string name="reader_paper_light">Подстраиваться под свет</string>
+    <string name="reader_paper_light_subtitle">Страница остаётся такой же яркой, какой была бы здесь бумага</string>
+    <string name="reader_paper_match">Сравнить с настоящей бумагой</string>
+    <string name="reader_paper_match_body">Положите лист белой бумаги рядом с телефоном при том свете, при котором читаете. Двигайте ползунки, пока они не станут выглядеть одинаково.</string>
+    <string name="reader_paper_brightness">Яркость</string>
+    <string name="reader_paper_warmth">Теплота</string>
+    <string name="reader_done">Готово</string>
     <string name="reader_toc_title">Оглавление</string>
     <string name="reader_untitled">Без названия</string>
     <string name="reader_page_number">Страница %1$d</string>

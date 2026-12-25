@@ -101,6 +101,15 @@
     <string name="reader_theme_dark">深色</string>
     <string name="reader_theme_night">夜间</string>
     <string name="reader_theme_sepia">复古</string>
+    <string name="reader_theme_paper">纸张</string>
+    <string name="reader_eink">电子墨水</string>
+    <string name="reader_paper_light">跟随室内光线</string>
+    <string name="reader_paper_light_subtitle">让页面与放在这里的纸张一样亮</string>
+    <string name="reader_paper_match">与真实纸张比对</string>
+    <string name="reader_paper_match_body">在您平时阅读的光线下，把一张白纸放在手机旁边。移动滑块，直到两者看起来一样。</string>
+    <string name="reader_paper_brightness">亮度</string>
+    <string name="reader_paper_warmth">暖度</string>
+    <string name="reader_done">完成</string>
     <string name="reader_toc_title">目录</string>
     <string name="reader_untitled">无标题</string>
     <string name="reader_page_number">第 %1$d 页</string>

@@ -97,6 +97,7 @@ internal fun ReadiumEngine(
     decorations: List<Decoration> = emptyList(),
     commands: Flow<ReaderCommand>? = null,
     pageTurn: PageTurnController? = null,
+    onPaper: Boolean = false,
     onTap: () -> Unit,
     onAskAira: (String, Locator?) -> Unit = { _, _ -> },
     onSelectionAction: (Locator) -> Unit = {},
@@ -325,6 +326,7 @@ internal fun ReadiumEngine(
                     isAiraReady = isAiraReady,
                     hazeState = hazeState,
                     readerBgIsLight = readerBgIsLight,
+                    onPaper = onPaper,
                     onHighlight = {
                         scope.launch {
                             freshLocator()?.let { onSelectionAction(it) }
@@ -547,8 +549,28 @@ internal fun ReadiumEngine(
         }
     }
 
-    LaunchedEffect(navigator, cssColorString) {
+    LaunchedEffect(navigator, cssColorString, onPaper) {
         val nav = navigator ?: return@LaunchedEffect
+
+        // Pictures are printed in the same ink as the words. Highlights keep their colours, which
+        // mean something to whoever made them
+        suspend fun injectPaperStyles() {
+            val css = if (onPaper) "img, svg, image, video { filter: grayscale(1) !important; }" else ""
+            val js = """
+                (function() {
+                    var id = 'quill-paper-style';
+                    var style = document.getElementById(id);
+                    if (!style) {
+                        if (!'$css') return;
+                        style = document.createElement('style');
+                        style.id = id;
+                        document.head.appendChild(style);
+                    }
+                    if (style.textContent !== '$css') style.textContent = '$css';
+                })();
+            """.trimIndent()
+            try { nav.evaluateJavascript(js) } catch (_: Exception) {}
+        }
 
         suspend fun injectSelectionStyles() {
             // Restore the native selection highlight for zero-lag visual feedback.
@@ -767,11 +789,13 @@ internal fun ReadiumEngine(
             try { nav.evaluateJavascript(js) } catch (_: Exception) {}
         }
 
+        injectPaperStyles()
         injectSelectionStyles()
         injectSelectionHandler()
 
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             nav.currentLocator.collectLatest { locator ->
+                injectPaperStyles()
                 injectSelectionStyles()
                 injectSelectionHandler()
                 onLocatorChange(locator)

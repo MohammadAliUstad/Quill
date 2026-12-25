@@ -1,7 +1,6 @@
 package com.yugentech.quill.reader.ui.components.engine.pageturn
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.os.Handler
 import android.os.HandlerThread
@@ -42,12 +41,12 @@ internal class PageCurlView(context: Context) : TextureView(context), TextureVie
     }
 
     /** Uploads the pages and shows the first frame of a turn. Returns once it's on the screen. */
-    suspend fun show(page: Bitmap, under: Bitmap?, frame: CurlFrame) {
+    suspend fun show(pictures: CurlPictures, frame: CurlFrame) {
         suspendCancellableCoroutine { continuation ->
             pending.set(null)
             handler.post {
                 guarded {
-                    renderer.upload(page, under)
+                    renderer.upload(pictures)
                     renderer.draw(frame)
                 }
                 post { if (continuation.isActive) continuation.resume(Unit) }

@@ -7,6 +7,7 @@ data class ReaderSettings(
     val epub: EpubPreferences,
     /** In paged mode, whether pages turn like paper instead of sliding. */
     val realisticPages: Boolean = false,
+    val paper: PaperSettings = PaperSettings(),
     val volumeNavigation: Boolean = false,
     val nightLight: Boolean = false,
     val autoPlaySound: Boolean = false,

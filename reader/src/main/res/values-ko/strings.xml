@@ -101,6 +101,15 @@
     <string name="reader_theme_dark">다크</string>
     <string name="reader_theme_night">밤</string>
     <string name="reader_theme_sepia">세피아</string>
+    <string name="reader_theme_paper">종이</string>
+    <string name="reader_eink">전자 잉크</string>
+    <string name="reader_paper_light">방의 밝기에 맞추기</string>
+    <string name="reader_paper_light_subtitle">페이지를 이곳에 놓인 종이만큼 밝게 유지합니다</string>
+    <string name="reader_paper_match">실제 종이와 맞추기</string>
+    <string name="reader_paper_match_body">평소 책을 읽는 조명 아래에서 흰 종이를 휴대폰 옆에 두세요. 둘이 똑같아 보일 때까지 슬라이더를 움직이세요.</string>
+    <string name="reader_paper_brightness">밝기</string>
+    <string name="reader_paper_warmth">따뜻함</string>
+    <string name="reader_done">완료</string>
     <string name="reader_toc_title">목차</string>
     <string name="reader_untitled">제목 없음</string>
     <string name="reader_page_number">%1$d페이지</string>
